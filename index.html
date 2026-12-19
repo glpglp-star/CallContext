@@ -107,14 +107,16 @@ pre.out{white-space:pre-wrap;word-break:break-word;background:#f8f9fb;border:1px
 .overlay{position:fixed;inset:0;z-index:80;background:rgba(17,24,39,.45);display:flex;align-items:flex-end;justify-content:center;}
 .sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:12px 14px 20px;}
 .sheet-head{position:sticky;top:-12px;background:#fff;padding:8px 0 8px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);margin-bottom:8px;z-index:2;}
-.tline{display:flex;gap:7px;align-items:flex-start;padding:7px 6px;border-bottom:1px solid #f1f2f5;border-radius:8px;}
+.tline{padding:5px 6px;border-bottom:1px solid #f1f2f5;border-radius:6px;}
 .tline.hit{background:#fff7d6;}
-.tline .ck{font-size:11px;font-weight:700;color:var(--muted);flex:0 0 42px;padding-top:2px;}
-.tline .sp{flex:0 0 auto;font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 5px;background:var(--primary-soft);color:#1d4ed8;margin-top:1px;}
+.tline .thead{display:flex;align-items:center;gap:5px;margin-bottom:2px;}
+.tline .ck{font-size:10.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;flex:0 0 auto;}
+.tline .el{font-size:9.5px;color:#a1a7b3;font-variant-numeric:tabular-nums;flex:0 0 auto;}
+.tline .sp{flex:0 0 auto;font-size:10px;font-weight:700;border-radius:5px;padding:0 4px;line-height:1.45;background:var(--primary-soft);color:#1d4ed8;}
 .tline .sp.other{background:var(--orange-soft);color:#c2410c;}
-.tline .tx{flex:1;font-size:13px;word-break:break-word;}
-.tline .ops{display:flex;flex-direction:column;gap:3px;flex:0 0 auto;}
-.tline .ops button{padding:2px 5px;font-size:11px;border-radius:6px;}
+.tline .ops{display:flex;flex-direction:row;align-items:center;gap:3px;margin-left:auto;flex:0 0 auto;}
+.tline .ops button{padding:1px 5px;font-size:10.5px;line-height:1.3;border-radius:5px;min-height:0;}
+.tline .tx{font-size:12.5px;line-height:1.38;word-break:break-word;padding-left:1px;}
 .field{margin-bottom:8px;}
 .field label{display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:3px;}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
@@ -138,7 +140,7 @@ a.biglink.sub{background:#fff;color:var(--primary);border-color:var(--line);font
 <body>
 <div id="undoBar"></div>
 <header>
-  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v14.2</span></div>
+  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v14.3</span></div>
   <div class="hdr-right">
     <span id="providerChip">Gemini</span>
     <button class="icon-btn" data-act="refresh" title="새로고침">⟳</button>
@@ -164,7 +166,7 @@ a.biglink.sub{background:#fff;color:var(--primary);border-color:var(--line);font
    ===================================================================== */
 'use strict';
 
-const WEB_UI_VERSION = '14.2';
+const WEB_UI_VERSION = '14.3';
 const NATIVE = (typeof window.CallBridge !== 'undefined' && window.CallBridge) ? window.CallBridge : (window.__CC_NATIVE__ ? window.CallBridge : null);
 let MOCK = null;
 // v14.3: 캘린더 일정 링크(https://glpglp-star.github.io/CallContext/?clip=<fileId>&t=<startSec>&at=<callAtMs>)로 열렸을 때
@@ -1126,15 +1128,25 @@ function renderModal() {
     let transHtml = trans.map((line, i) => {
       const hit = fq && fold(line.text).includes(fq);
       const cand = esc(JSON.stringify({id: 'seg_' + line.timestampSec, kind: 'segment', timestampSec: line.timestampSec, text: line.text, title: line.text.slice(0, 30), checked: false}));
+      const baseMs = (rec.callAtMs > 0 ? rec.callAtMs : rec.recordedAtMs) || 0;
+      let absClock = line.clock || '00:00';
+      if (baseMs > 0) {
+        const d = new Date(baseMs + (Number(line.timestampSec) || 0) * 1000);
+        absClock = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+      const elHint = (baseMs > 0 && line.clock) ? `<span class="el">${esc(line.clock)}</span>` : '';
       return `<div class="tline ${hit ? 'hit' : ''}" data-line="${i}">
-        <div class="ck">${esc(line.clock)}</div>
-        <div class="tx"><span class="sp ${line.isMe ? '' : 'other'}">${esc(line.isMe ? '나' : line.speaker)}</span> ${esc(line.text)}</div>
-        <div class="ops">
-          ${rec.durationMs > 0 ? `<button data-act="play" data-id="${esc(rec.fileId)}" data-sec="${line.timestampSec}">🔊</button>` : ''}
-          <button data-act="vc-toggle" data-id="${esc(rec.fileId)}" data-cand="${cand}" title="체크">☑</button>
-          <button data-act="vc-star" data-id="${esc(rec.fileId)}" data-star="1" data-cand="${cand}">☆1</button>
-          <button data-act="vc-star" data-id="${esc(rec.fileId)}" data-star="2" data-cand="${cand}">☆2</button>
+        <div class="thead">
+          <span class="ck">${esc(absClock)}</span>${elHint}
+          <span class="sp ${line.isMe ? '' : 'other'}">${esc(line.isMe ? '나' : line.speaker)}</span>
+          <div class="ops">
+            ${rec.durationMs > 0 ? `<button data-act="play" data-id="${esc(rec.fileId)}" data-sec="${line.timestampSec}">🔊</button>` : ''}
+            <button data-act="vc-toggle" data-id="${esc(rec.fileId)}" data-cand="${cand}" title="체크">☑</button>
+            <button data-act="vc-star" data-id="${esc(rec.fileId)}" data-star="1" data-cand="${cand}">☆1</button>
+            <button data-act="vc-star" data-id="${esc(rec.fileId)}" data-star="2" data-cand="${cand}">☆2</button>
+          </div>
         </div>
+        <div class="tx">${esc(line.text)}</div>
       </div>`;
     }).join('');
     if (!trans.length) transHtml = `<div class="empty">저장된 대본이 없습니다.${rec.durationMs > 0 ? ' Gemini/OpenAI로 분석하면 전체 대화 대본이 여기에 들어옵니다.' : ''}</div>`;
