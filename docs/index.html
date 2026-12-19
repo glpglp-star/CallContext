@@ -159,7 +159,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#f1f2f5;
    ===================================================================== */
 'use strict';
 
-const WEB_UI_VERSION = '14.0';
+const WEB_UI_VERSION = '14.1';
 const NATIVE = (typeof window.CallBridge !== 'undefined' && window.CallBridge) ? window.CallBridge : (window.__CC_NATIVE__ ? window.CallBridge : null);
 let MOCK = null;
 
@@ -203,7 +203,8 @@ const ui = {
   workStart: '',
   workEnd: '',
   workPreset: 'week',
-  reportPreviewOpen: false
+  reportPreviewOpen: false,
+  analyzeQueue: []
 };
 
 // ───────────────────────── 브리지 호출 ─────────────────────────
@@ -237,6 +238,7 @@ function refresh() {
       showToast(msg.text, msg.isError);
     }
   }
+  pumpAnalyzeQueue();
   const undo = res.state && res.state.undo;
   if (undo && (!ui.undo || ui.undo.id !== undo.id)) {
     ui.undo = undo;
@@ -631,7 +633,12 @@ function renderRecordings() {
   const st = ui.snap.state || {};
   const prov = (ui.snap.providers || []).find(p => p.selected) || {label:'Gemini', audioSupported:true};
   let html = '';
-  if (st.analysingId) html += `<div class="banner blue">⏳ AI가 분석 중입니다… (${esc(st.analysingId)}) 잠시만 기다려 주세요.</div>`;
+  if (st.analysingId) {
+    const q = ui.analyzeQueue.length ? ` · 대기열 ${ui.analyzeQueue.length}건 예약됨` : '';
+    html += `<div class="banner blue">⏳ AI가 순차 분석 중입니다… (${esc(st.analysingId)})${q}</div>`;
+  } else if (ui.analyzeQueue.length) {
+    html += `<div class="banner blue">⏳ 대기열 ${ui.analyzeQueue.length}건 순차 분석 준비 중…</div>`;
+  }
   if (!st.permissionsGranted) {
     html += `<div class="banner red">권한이 필요합니다: ${esc((st.missingPermissions || []).join(', ') || '녹음 파일·캘린더')}
       <div class="actions"><button class="primary small" data-act="request-permissions">권한 허용</button></div></div>`;
@@ -658,8 +665,10 @@ function renderRecordings() {
   } else {
     recordings.forEach(r => {
       const rec = recMap[r.fileId];
+      const qIdx = ui.analyzeQueue.indexOf(r.fileId);
       let stateHtml = '';
       if (r.analysing) stateHtml = `<span class="pill blue">분석 중…</span>`;
+      else if (qIdx >= 0) stateHtml = `<span class="pill blue">⏳ 대기 ${qIdx + 1}번</span>`;
       else if (r.analyzed) stateHtml = `<span class="pill green">✓ 분석됨</span>`;
       else if (r.failed) stateHtml = `<span class="pill red">분석 실패</span><div class="note">${esc(r.error || '')}</div>`;
       else stateHtml = `<span class="pill">미분석</span>`;
@@ -672,7 +681,7 @@ function renderRecordings() {
           ${stateHtml}
         </div>
         <div class="actions">
-          <button class="primary small" data-act="analyze" data-id="${esc(r.fileId)}" ${r.analysing ? 'disabled' : ''}>🤖 ${esc(prov.label)}로 분석</button>
+          <button class="primary small" data-act="analyze" data-id="${esc(r.fileId)}" ${(r.analysing || qIdx >= 0) ? 'disabled' : ''}>${qIdx >= 0 ? `⏳ 대기 ${qIdx + 1}번` : `🤖 ${esc(prov.label)}로 분석`}</button>
           ${rec ? `<button class="small" data-act="detail" data-id="${esc(r.fileId)}">📋 대본·상세</button>` : ''}
           ${rec && !rec.done ? `<button class="small warn" data-act="retry" data-id="${esc(r.fileId)}">↻ 재시도</button>` : ''}
           <button class="small" data-act="open-external" data-id="${esc(r.fileId)}">원본 앱으로 열기</button>
@@ -1244,7 +1253,7 @@ document.addEventListener('click', (e) => {
   if (actName === 'open-voice-app') { act('openVoiceRecorderApp'); return; }
   if (actName === 'refresh-recordings') { act('refreshRecordings'); return; }
   if (actName === 'sample-demo') { act('startSampleDemo'); return; }
-  if (actName === 'analyze') { act('analyzeRecording', id, false); showToast('AI 분석을 시작했습니다.', false); return; }
+  if (actName === 'analyze') { enqueueAnalyze(id); return; }
   if (actName === 'analyze-shared-ai') { act('analyzeSharedTextWithAi', id); showToast('텍스트를 AI로 분석합니다.', false); return; }
   if (actName === 'extract-text') { if (id) act('extractScheduleFromSavedText', id); else { act('setSharedText', ui.draft.sharedText || '', ui.draft.sharedFileName || ''); setTimeout(() => act('extractScheduleFromText'), 150); } return; }
   if (actName === 'delete-shared-text') { armOrRun('txt:' + id + ':del', () => act('deleteSharedText', id)); return; }
@@ -1310,6 +1319,35 @@ document.addEventListener('click', (e) => {
   if (actName === 'kwlimit-plans') { act('dismissKeywordLimit'); ui.tab = 'settings'; renderAll(); return; }
   if (actName === 'reset-all') { armOrRun('reset-all', () => act('resetAllRecords')); return; }
 });
+
+// ───────────────────────── 순차 분석 대기열 ─────────────────────────
+function enqueueAnalyze(fileId) {
+  if (!fileId) return;
+  const st = (ui.snap && ui.snap.state) || {};
+  if (st.analysingId === fileId) { showToast('이미 분석 중입니다.', false); return; }
+  if (ui.analyzeQueue.includes(fileId)) { showToast('이미 대기열에 예약되어 있습니다.', false); return; }
+  if (!st.analysingId && ui.analyzeQueue.length === 0) {
+    act('analyzeRecording', fileId, false);
+    showToast('AI 분석을 시작했습니다.', false);
+    return;
+  }
+  ui.analyzeQueue.push(fileId);
+  showToast(`순차 분석 대기열에 예약했습니다 (순번 ${ui.analyzeQueue.length}번)`, false);
+  renderAll();
+}
+
+function pumpAnalyzeQueue() {
+  const st = (ui.snap && ui.snap.state) || {};
+  if (st.analysingId) {
+    // 현재 분석 중인 항목은 대기열에서 제거
+    ui.analyzeQueue = ui.analyzeQueue.filter(fid => fid !== st.analysingId);
+    return;
+  }
+  if (!ui.analyzeQueue.length) return;
+  const nextId = ui.analyzeQueue.shift();
+  const res = call('analyzeRecording', nextId, false);
+  if (res && res.ok) showToast('대기열 다음 녹음 분석을 시작합니다.', false);
+}
 
 // ───────────────────────── 네이티브 → 웹 갱신 훅 ─────────────────────────
 let nativeUpdateTimer = null;
