@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>통화AI앱 v14</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#ffffff; --line:#e6e8ee; --text:#15181f; --muted:#6b7280;
+  --primary:#2563eb; --primary-soft:#e8f0ff; --orange:#ff6b00; --orange-soft:#fff1e6;
+  --red:#dc2626; --red-soft:#fdecec; --green:#15803d; --green-soft:#e7f6ec;
+  --yellow:#a16207; --yellow-soft:#fef6da; --purple:#6d28d9; --purple-soft:#f1eafe;
+  --radius:14px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",Roboto,sans-serif;
+  font-size:14px;line-height:1.45;}
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom));}
+button{font-family:inherit;font-size:13px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--text);
+  border-radius:10px;padding:7px 10px;font-weight:600;}
+button:active{transform:scale(.98);}
+button.primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+button.good{background:var(--green-soft);border-color:#bfe3cb;color:var(--green);}
+button.warn{background:var(--yellow-soft);border-color:#f0dc9a;color:var(--yellow);}
+button.danger{background:#fff;border-color:#f3b4b4;color:var(--red);}
+button.danger.armed{background:var(--red);border-color:var(--red);color:#fff;}
+button.ghost{background:transparent;border-color:transparent;color:var(--primary);padding:5px 6px;}
+button.small{padding:4px 8px;font-size:12px;border-radius:8px;}
+button:disabled{opacity:.45;}
+input,select,textarea{font-family:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;color:var(--text);width:100%;}
+textarea{min-height:90px;resize:vertical;}
+h1,h2,h3,h4{margin:0;}
+#undoBar{position:fixed;top:0;left:0;right:0;z-index:60;display:none;}
+#undoBar.show{display:flex;align-items:center;gap:8px;background:#111827;color:#fff;padding:8px 12px;font-size:12.5px;}
+#undoBar button{background:#fff;color:#111827;border:0;border-radius:8px;padding:5px 10px;font-size:12px;margin-left:auto;white-space:nowrap;}
+header{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:8px;}
+.brand{font-size:17px;font-weight:800;letter-spacing:-.02em;}
+.ver{font-size:10.5px;font-weight:700;color:var(--primary);background:var(--primary-soft);border-radius:999px;padding:2px 7px;margin-left:4px;vertical-align:middle;}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:6px;}
+#providerChip{font-size:11px;font-weight:700;color:var(--purple);background:var(--purple-soft);border-radius:999px;padding:3px 8px;}
+.icon-btn{border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:#fff;}
+.banner{margin:8px 12px 0;padding:8px 10px;border-radius:10px;font-size:12px;background:var(--yellow-soft);color:var(--yellow);border:1px solid #f0dc9a;}
+.banner.blue{background:var(--primary-soft);color:#1d4ed8;border-color:#cfe0ff;}
+.banner.red{background:var(--red-soft);color:var(--red);border-color:#f3b4b4;}
+main{padding:10px 12px 16px;}
+.summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;}
+.summary .cell{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 6px;text-align:center;}
+.summary .cell .num{font-size:19px;font-weight:800;line-height:1.1;}
+.summary .cell .lbl{font-size:11px;color:var(--muted);margin-top:2px;}
+.summary .cell.pending .num{color:var(--orange);}
+.summary .cell.today .num{color:var(--primary);}
+.summary .cell.done .num{color:var(--green);}
+.searchbox{display:flex;gap:6px;margin-bottom:8px;}
+.searchbox input{flex:1;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:11px 12px;margin-bottom:9px;}
+.card.tight{padding:9px 10px;}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.row.between{justify-content:space-between;}
+.grow{flex:1;min-width:0;}
+.muted{color:var(--muted);}
+.tiny{font-size:11px;}
+.small{font-size:12px;}
+.bold{font-weight:700;}
+.title{font-size:15px;font-weight:800;letter-spacing:-.01em;}
+.sub{font-size:12px;color:var(--muted);margin-top:1px;}
+.pill{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#eef0f4;color:#374151;white-space:nowrap;}
+.pill.blue{background:var(--primary-soft);color:#1d4ed8;}
+.pill.orange{background:var(--orange-soft);color:#c2410c;}
+.pill.green{background:var(--green-soft);color:var(--green);}
+.pill.red{background:var(--red-soft);color:var(--red);}
+.pill.yellow{background:var(--yellow-soft);color:var(--yellow);}
+.pill.purple{background:var(--purple-soft);color:var(--purple);}
+.numBadge{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:8px;background:var(--orange);color:#fff;font-weight:800;font-size:13px;padding:0 6px;}
+.numBadge.blue{background:var(--primary);}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.actions button{padding:6px 9px;font-size:12.5px;}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;}
+.chip{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:700;color:#374151;}
+.chip.on{background:#111827;color:#fff;border-color:#111827;}
+.quote{font-size:12.5px;color:#374151;background:#f8f9fb;border-left:3px solid #cbd5e1;border-radius:5px;padding:5px 8px;margin-top:5px;}
+.note{font-size:11.5px;color:var(--muted);margin-top:4px;}
+.hr{height:1px;background:var(--line);margin:8px 0;}
+.sectionTitle{font-size:13px;font-weight:800;color:#374151;margin:12px 2px 6px;display:flex;align-items:center;gap:6px;}
+.sectionTitle .count{font-size:11px;color:var(--muted);font-weight:600;}
+.empty{font-size:12.5px;color:var(--muted);text-align:center;padding:14px 6px;}
+.recording{display:flex;align-items:center;gap:8px;}
+.recording .name{font-size:13px;font-weight:700;word-break:break-all;}
+pre.out{white-space:pre-wrap;word-break:break-word;background:#f8f9fb;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:inherit;font-size:13px;max-height:420px;overflow:auto;margin:8px 0 0;}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid #f0f1f4;}
+.toggle:last-child{border-bottom:0;}
+.switch{position:relative;width:44px;height:26px;flex:0 0 auto;}
+.switch input{opacity:0;width:0;height:0;position:absolute;}
+.switch span{position:absolute;inset:0;background:#d1d5db;border-radius:999px;transition:.15s;}
+.switch span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2);}
+.switch input:checked + span{background:var(--primary);}
+.switch input:checked + span:before{transform:translateX(18px);}
+#tabs{position:fixed;bottom:0;left:0;right:0;z-index:50;background:#fff;border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);}
+#tabs button{border:0;background:transparent;border-radius:0;padding:8px 0 7px;font-size:11px;color:var(--muted);font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;}
+#tabs button .ic{font-size:18px;line-height:1;}
+#tabs button.on{color:var(--primary);}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:70;display:none;}
+#toast.show{display:block;background:#111827;color:#fff;border-radius:12px;padding:10px 13px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.2);}
+#toast.show.err{background:var(--red);}
+.overlay{position:fixed;inset:0;z-index:80;background:rgba(17,24,39,.45);display:flex;align-items:flex-end;justify-content:center;}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:12px 14px 20px;}
+.sheet-head{position:sticky;top:-12px;background:#fff;padding:8px 0 8px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);margin-bottom:8px;z-index:2;}
+.tline{display:flex;gap:7px;align-items:flex-start;padding:7px 6px;border-bottom:1px solid #f1f2f5;border-radius:8px;}
+.tline.hit{background:#fff7d6;}
+.tline .ck{font-size:11px;font-weight:700;color:var(--muted);flex:0 0 42px;padding-top:2px;}
+.tline .sp{flex:0 0 auto;font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 5px;background:var(--primary-soft);color:#1d4ed8;margin-top:1px;}
+.tline .sp.other{background:var(--orange-soft);color:#c2410c;}
+.tline .tx{flex:1;font-size:13px;word-break:break-word;}
+.tline .ops{display:flex;flex-direction:column;gap:3px;flex:0 0 auto;}
+.tline .ops button{padding:2px 5px;font-size:11px;border-radius:6px;}
+.field{margin-bottom:8px;}
+.field label{display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:3px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.prov{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer;}
+.prov.on{border-color:var(--primary);background:#f5f9ff;}
+.prov .dot{width:16px;height:16px;border-radius:50%;border:2px solid #cbd5e1;display:inline-block;vertical-align:middle;margin-right:6px;}
+.prov.on .dot{border-color:var(--primary);background:radial-gradient(circle, var(--primary) 45%, #fff 50%);}
+details.guide{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-bottom:9px;}
+details.guide summary{font-weight:800;font-size:13px;cursor:pointer;}
+.kw{display:inline-flex;align-items:center;gap:4px;background:#eef0f4;border-radius:999px;padding:4px 8px;font-size:12px;margin:0 4px 4px 0;}
+.kw button{border:0;background:transparent;padding:0 2px;color:var(--muted);font-size:14px;line-height:1;}
+.kw.on{background:var(--primary-soft);color:#1d4ed8;}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#f1f2f5;padding:1px 4px;border-radius:4px;}
+</style>
+</head>
+<body>
+<div id="undoBar"></div>
+<header>
+  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v14.0</span></div>
+  <div class="hdr-right">
+    <span id="providerChip">Gemini</span>
+    <button class="icon-btn" data-act="refresh" title="새로고침">⟳</button>
+  </div>
+</header>
+<div id="banner"></div>
+<main id="view"></main>
+<nav id="tabs">
+  <button data-tab="home" data-act="tab"><span class="ic">🏠</span>홈</button>
+  <button data-tab="recordings" data-act="tab"><span class="ic">🎙️</span>녹음</button>
+  <button data-tab="schedule" data-act="tab"><span class="ic">📅</span>일정</button>
+  <button data-tab="report" data-act="tab"><span class="ic">📊</span>보고서</button>
+  <button data-tab="settings" data-act="tab"><span class="ic">⚙️</span>설정</button>
+</nav>
+<div id="toast"></div>
+<div id="modalRoot"></div>
+
+<script>
+/* =====================================================================
+   CallContext v14 — 웹 UI (GitHub Pages · assets/web 동일본)
+   · 앱(WebView)에서는 window.CallBridge(@JavascriptInterface)와 JSON으로 통신한다.
+   · 브라우저에서 그냥 열면 아래 Mock 브리지로 같은 화면을 미리 볼 수 있다.
+   ===================================================================== */
+'use strict';
+
+const WEB_UI_VERSION = '14.0';
+const NATIVE = (typeof window.CallBridge !== 'undefined' && window.CallBridge) ? window.CallBridge : (window.__CC_NATIVE__ ? window.CallBridge : null);
+let MOCK = null;
+
+// ───────────────────────── 공통 유틸 ─────────────────────────
+const $ = (sel, root) => (root || document).querySelector(sel);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fold(s) {
+  return String(s || '').toLowerCase()
+    .replace(/갤린더/g, '캘린더').replace(/일벙/g, '일정').replace(/토화/g, '통화')
+    .replace(/결재/g, '결제').replace(/정상/g, '정산')
+    .replace(/\s+/g, '');
+}
+function mmss(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  const p = (n) => String(n).padStart(2, '0');
+  return h > 0 ? `${h}:${p(m)}:${p(r)}` : `${p(m)}:${p(r)}`;
+}
+function fmtNum(n) { return (n || 0).toLocaleString('ko-KR'); }
+
+const ui = {
+  snap: null,
+  tab: 'home',
+  homeSeg: 'queue',
+  schedSeg: 'upcoming',
+  search: '',
+  searchRes: null,
+  detailId: null,
+  detailRecord: null,
+  detailDocs: [],
+  detailSearch: '',
+  armed: {},
+  undo: null,
+  undoDeadline: 0,
+  draft: {},
+  lastMessageId: null,
+  toastTimer: null,
+  localToast: null,
+  busy: false,
+  settingsProviderKeyText: { gemini: '', openai: '', claude: '' },
+  workStart: '',
+  workEnd: '',
+  workPreset: 'week',
+  reportPreviewOpen: false
+};
+
+// ───────────────────────── 브리지 호출 ─────────────────────────
+function call(method, ...args) {
+  try {
+    if (NATIVE && typeof NATIVE[method] === 'function') {
+      const raw = NATIVE[method](...args);
+      return raw ? JSON.parse(raw) : {ok: true};
+    }
+    if (MOCK && typeof MOCK[method] === 'function') {
+      const raw = MOCK[method](...args);
+      return raw ? JSON.parse(raw) : {ok: true};
+    }
+    return {ok: false, error: '브리지가 연결되지 않았습니다.'};
+  } catch (e) {
+    console.error('[bridge]', method, e);
+    return {ok: false, error: String(e && e.message || e)};
+  }
+}
+
+function refresh() {
+  const res = call('getState');
+  if (!res || !res.ok) { showToast('상태를 불러오지 못했습니다: ' + (res && res.error || ''), true); return; }
+  ui.snap = res;
+  ui.mock = !NATIVE;
+  const msg = res.state && res.state.message;
+  if (msg) {
+    if (ui.lastMessageId === null) ui.lastMessageId = msg.id;
+    else if (msg.id !== ui.lastMessageId) {
+      ui.lastMessageId = msg.id;
+      showToast(msg.text, msg.isError);
+    }
+  }
+  const undo = res.state && res.state.undo;
+  if (undo && (!ui.undo || ui.undo.id !== undo.id)) {
+    ui.undo = undo;
+    ui.undoDeadline = Date.now() + (undo.remainingMs || 3000);
+    scheduleUndoHide();
+  } else if (!undo) {
+    ui.undo = null;
+  }
+  if (res.state && res.state.keywordLimitHit) {
+    // 맞춤 단어 한도 팝업은 모달로 안내
+  }
+  renderAll();
+  if (ui.detailId) reloadDetail(false);
+}
+
+let refreshTimer = null;
+function refreshSoon(delay) {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(refresh, delay == null ? 120 : delay);
+}
+function act(method, ...args) {
+  const res = call(method, ...args);
+  if (res && res.ok === false && res.error) showToast(res.error, true);
+  refreshSoon(30);
+  setTimeout(refresh, 420);
+  setTimeout(refresh, 1300);
+  return res;
+}
+
+// ───────────────────────── 토스트 · Undo ─────────────────────────
+function showToast(text, isError) {
+  if (!text) return;
+  const el = $('#toast');
+  el.textContent = text;
+  el.className = 'show' + (isError ? ' err' : '');
+  clearTimeout(ui.toastTimer);
+  ui.toastTimer = setTimeout(() => { el.className = ''; }, 3600);
+}
+let undoHideTimer = null;
+function scheduleUndoHide() {
+  clearTimeout(undoHideTimer);
+  const ms = Math.max(0, ui.undoDeadline - Date.now());
+  undoHideTimer = setTimeout(() => {
+    if (ui.undo && Date.now() >= ui.undoDeadline) { ui.undo = null; renderUndo(); }
+    else if (ui.undo) scheduleUndoHide();
+  }, ms + 40);
+}
+function renderUndo() {
+  const bar = $('#undoBar');
+  if (!ui.undo || Date.now() >= ui.undoDeadline) { bar.className = ''; bar.innerHTML = ''; return; }
+  bar.className = 'show';
+  bar.innerHTML = `<span>${esc(ui.undo.label)}</span><button data-act="undo">방금 처리 취소</button>`;
+}
+
+// ───────────────────────── 2단계 확인 ─────────────────────────
+function isArmed(key) { const t = ui.armed[key]; return t && Date.now() - t < 3000; }
+function armOrRun(key, fn) {
+  const now = Date.now();
+  if (isArmed(key)) {
+    delete ui.armed[key];
+    fn();
+    return;
+  }
+  ui.armed[key] = now;
+  renderAll();
+  setTimeout(() => {
+    if (ui.armed[key] === now) { delete ui.armed[key]; renderAll(); }
+  }, 3000);
+}
+function armedLabel(key, base, armed) {
+  return isArmed(key) ? armed : base;
+}
+function btnArmed(key, label, armedText, cls, attrs) {
+  return `<button class="${cls || 'danger'} ${isArmed(key) ? 'armed' : ''}" ${attrs}>${esc(isArmed(key) ? armedText : label)}</button>`;
+}
+
+// ───────────────────────── 렌더 ─────────────────────────
+function renderAll() {
+  if (!ui.snap) return;
+  renderHeader();
+  renderBanner();
+  renderUndo();
+  renderTabs();
+  renderView();
+  renderModal();
+}
+
+function renderHeader() {
+  const b = ui.snap.bridge || {};
+  const st = ui.snap.state || {};
+  const v = $('#webVer');
+  v.textContent = '웹 UI v' + (b.webUiVersion || WEB_UI_VERSION);
+  const prov = (ui.snap.providers || []).find(p => p.selected);
+  $('#providerChip').textContent = prov ? prov.label : 'Gemini';
+}
+
+function renderBanner() {
+  const b = ui.snap.bridge || {};
+  const parts = [];
+  if (!NATIVE) parts.push('<div class="banner blue">미리보기 모드 — 브라우저에서는 샘플 데이터로 동작합니다. 앱(APK)에서 열면 실제 기기 녹음·캘린더와 연결됩니다.</div>');
+  if (b.usingFallback) parts.push(`<div class="banner">오프라인 번들로 열었습니다${b.lastError ? ' (' + esc(b.lastError) + ')' : ''}. 연결되면 다음에 자동으로 최신 웹 UI를 불러옵니다.</div>`);
+  if (!NATIVE && b.usingFallback) parts.push('');
+  $('#banner').innerHTML = parts.join('');
+}
+
+function renderTabs() {
+  document.querySelectorAll('#tabs button').forEach(b => {
+    b.className = (b.dataset.tab === ui.tab) ? 'on' : '';
+  });
+}
+
+function renderSummary() {
+  const h = (ui.snap.home || {});
+  return `
+  <div class="summary">
+    <div class="cell pending" data-act="summary-go" data-to="queue"><div class="num">${h.pending || 0}</div><div class="lbl">미등록 약속</div></div>
+    <div class="cell today" data-act="summary-go" data-to="today"><div class="num">${h.today || 0}</div><div class="lbl">오늘 일정</div></div>
+    <div class="cell done" data-act="summary-go" data-to="done"><div class="num">${h.done || 0}</div><div class="lbl">처리 완료</div></div>
+  </div>`;
+}
+
+function renderView() {
+  const view = $('#view');
+  const st = ui.snap.state || {};
+  let html = '';
+  if (ui.tab === 'home') html = renderHome();
+  else if (ui.tab === 'recordings') html = renderRecordings();
+  else if (ui.tab === 'schedule') html = renderSchedule();
+  else if (ui.tab === 'report') html = renderReport();
+  else html = renderSettings();
+  view.innerHTML = html;
+  restoreFocus();
+  if (ui.tab === 'home' && ui.search) { /* 검색 결과는 이미 들어 있음 */ }
+}
+
+function restoreFocus() {
+  const id = ui._focusId;
+  if (!id) return;
+  const el = document.getElementById(id);
+  if (el) {
+    el.focus();
+    try { const v = el.value; el.setSelectionRange(v.length, v.length); } catch (e) {}
+  }
+  ui._focusId = null;
+}
+
+// ───────────────────────── 공통 조각 ─────────────────────────
+function recordByKey(key) {
+  const [fileId, idx] = String(key).split('#');
+  const rec = (ui.snap.records || []).find(r => r.fileId === fileId);
+  if (!rec) return null;
+  return {rec, task: rec.tasks[Number(idx)]};
+}
+function taskByKey(key) {
+  const x = recordByKey(key);
+  return x && x.task ? x : null;
+}
+function categoryPill(rec) {
+  const cat = rec.category || '';
+  const cls = cat === '예약' ? 'orange' : cat === '픽업' ? 'purple' : cat === '일정' ? 'blue' : '';
+  return `<span class="pill ${cls}">${esc(rec.categoryLabel || '📞 일반 통화')}</span>`;
+}
+function statusPill(task) {
+  if (task.status === 'REGISTERED') return `<span class="pill green">✓ 등록됨</span>`;
+  if (task.status === 'DISMISSED') return `<span class="pill">제외됨</span>`;
+  if (task.reschedule) return `<span class="pill red">🔁 미팅 조율</span>`;
+  const b = task.badge || '';
+  const cls = b === '확정' ? 'blue' : b === '모호' ? 'yellow' : '';
+  return `<span class="pill ${cls}">${esc(b)}</span>`;
+}
+function briefBlock(rec) {
+  if (!rec.hasBrief && !rec.specialNote) return '';
+  const parts = (rec.briefParts || []).map((p, i) => {
+    if (String(p).startsWith('📞') && rec.phone) {
+      return `<span class="pill blue" data-act="dial" data-phone="${esc(rec.phone)}">${esc(p)}</span>`;
+    }
+    return `<span class="pill">${esc(p)}</span>`;
+  }).join(' ');
+  const note = rec.specialNote ? `<div class="note">📝 특이사항: <b>${esc(rec.specialNote)}</b></div>` : '';
+  const sms = rec.phone ? `<button class="small ghost" data-act="sms" data-id="${esc(rec.fileId)}">💬 확인 문자</button>` : '';
+  return `<div class="row" style="margin-top:6px">${categoryPill(rec)} ${parts} ${sms}</div>${note}`;
+}
+
+function taskCardCore(rec, task, opts) {
+  const o = opts || {};
+  const key = task.key;
+  const rkey = `${key}:del`;
+  let actionHtml = '';
+  const res = task.reschedule;
+  if (res) {
+    const cancel = res.isCancel;
+    const rememberId = `rem_${key}`;
+    actionHtml += `
+      <div class="quote"><b>${cancel ? '예약 취소 통화' : '미팅 조율 감지'}</b> · ${esc(res.reasonText || '')}<br>
+      기존: ${esc(res.existingTitle || '')} <b>${esc(res.existingLabel || '')}</b><br>
+      새 일정: <b>${esc(res.newLabel || '')}</b></div>
+      <label class="tiny muted" style="display:flex;gap:6px;align-items:center;margin-top:5px">
+        <input type="checkbox" id="${rememberId}" style="width:auto"> 앞으로도 이 선택(자동으로)
+      </label>
+      <div class="actions">
+        ${btnArmed(key + ':resch-replace', cancel ? '🗑️ 기존 예약 취소' : '🔁 기존 삭제·교체', '정말 교체?', 'primary', `data-act="resolve-reschedule" data-id="${esc(rec.fileId)}" data-index="${task.index}" data-replace="1" data-remember-id="${rememberId}"`)}
+        ${btnArmed(key + ':resch-keep', cancel ? '유지' : '➕ 둘 다 유지', '정말 유지?', '', `data-act="resolve-reschedule" data-id="${esc(rec.fileId)}" data-index="${task.index}" data-replace="0" data-remember-id="${rememberId}"`)}
+      </div>`;
+  } else if (task.status === 'NEEDS_REVIEW') {
+    if (task.canRegisterDirectly) {
+      if (task.needsConfirm) {
+        actionHtml += btnArmed(key + ':reg', `📅 ${task.buttonLabel || '캘린더에 등록 (확인)'}`, '정말 등록?', 'primary', `data-act="register" data-id="${esc(rec.fileId)}" data-index="${task.index}"`);
+      } else {
+        actionHtml += `<button class="primary" data-act="register" data-id="${esc(rec.fileId)}" data-index="${task.index}">📅 ${esc(task.buttonLabel || '캘린더 등록')}</button>`;
+      }
+    } else {
+      actionHtml += `<button class="primary" data-act="open-register-modal" data-id="${esc(rec.fileId)}" data-index="${task.index}">📅 일시 지정해 등록</button>`;
+    }
+    actionHtml += btnArmed(key + ':done', '✓ 확인 완료', '정말 완료?', '', `data-act="dismiss" data-id="${esc(rec.fileId)}" data-index="${task.index}"`);
+  } else if (task.status === 'REGISTERED') {
+    actionHtml += btnArmed(key + ':unreg', '✓ 등록됨 · 등록 취소', '정말 취소?', '', `data-act="toggle-calendar" data-id="${esc(rec.fileId)}" data-index="${task.index}" data-checked="0"`);
+    actionHtml += `<button class="small" data-act="open-calendar" data-id="${esc(rec.fileId)}" data-index="${task.index}">📆 캘린더에서 열기</button>`;
+  } else if (task.status === 'DISMISSED') {
+    if (task.date && task.time) {
+      actionHtml += `<button class="small" data-act="toggle-calendar" data-id="${esc(rec.fileId)}" data-index="${task.index}" data-checked="1">↩ 다시 등록</button>`;
+    }
+  }
+  const playSec = task.timestampSec || 0;
+  const playBtn = rec.durationMs > 0
+    ? `<button data-act="play" data-id="${esc(rec.fileId)}" data-sec="${playSec}">🔊 ${esc(task.timeLabel || mmss(playSec))}부터 듣기</button>` : '';
+  const delBtn = o.noDelete ? '' : btnArmed(rkey, '🗑️ 목록에서 삭제', '정말 삭제?', 'danger', `data-act="delete-record" data-id="${esc(rec.fileId)}" data-name="${esc(rec.displayName)}"`);
+  const detailBtn = o.noDetail ? '' : `<button data-act="detail" data-id="${esc(rec.fileId)}">📋 대본·상세</button>`;
+  return `
+    <div class="row between" style="align-items:flex-start">
+      <div class="grow">
+        <div class="title">${esc(task.title)} ${statusPill(task)} ${task.isLatestCall ? '<span class="pill red">★ 최신 통화</span>' : ''}</div>
+        <div class="sub">${esc(task.dateLabel || '일시 미정')}${task.location ? ' · ' + esc(task.location) : ''}${task.attendeeText ? ' · ' + esc(task.attendeeText) : ''}</div>
+      </div>
+    </div>
+    ${task.triggerQuote ? `<div class="quote">“${esc(task.triggerQuote)}” <span class="muted tiny">${esc(task.timeLabel || '')}</span></div>` : ''}
+    ${task.note ? `<div class="note">${esc(task.note)}</div>` : ''}
+    ${actionHtml ? `<div class="actions">${actionHtml}</div>` : ''}
+    <div class="actions">${playBtn}${detailBtn}${delBtn}</div>`;
+}
+
+function queueCard(item) {
+  const x = taskByKey(item.key);
+  if (!x) return '';
+  const {rec, task} = x;
+  return `
+  <div class="card">
+    <div class="row" style="align-items:flex-start">
+      <span class="numBadge">${item.order}</span>
+      <div class="grow">
+        <div class="sub"><b>${esc(rec.counterpartText || rec.displayName)}</b> · ${esc(rec.recordedLabel || rec.callDate)} · ${esc(rec.sourceLabel || '')}</div>
+      </div>
+    </div>
+    <div style="margin-top:6px">${taskCardCore(rec, task, {noDetail:false})}</div>
+  </div>`;
+}
+
+function renderSearchResults() {
+  const res = ui.searchRes;
+  const q = ui.search;
+  if (!q) return '';
+  if (!res || !res.ok) return '';
+  const hits = res.hits || [];
+  const textHits = res.textHits || [];
+  const recIds = res.recordIds || [];
+  if (!hits.length && !textHits.length && !recIds.length) {
+    return `<div class="card"><div class="empty">'${esc(q)}'에 해당하는 문구를 찾지 못했습니다.</div></div>`;
+  }
+  let html = `<div class="card" id="searchResultsCard"><div class="bold" style="margin-bottom:4px">🔎 문구에서 찾은 구간 <span class="muted tiny">(${hits.length + textHits.length})</span></div>`;
+  hits.forEach((h, i) => {
+    html += `<div class="tline">
+      <div class="ck">${esc(h.clock || '')}</div>
+      <div class="tx"><span class="pill blue">${esc(h.source)}</span> <b>${esc(h.title)}</b><br>${esc(h.text)}
+        ${h.playable ? `<div class="actions"><button class="small primary" data-act="play" data-id="${esc(h.fileId)}" data-sec="${h.timestampSec}">🔊 ${esc(h.clock)}부터 듣기</button></div>` : ''}
+      </div>
+    </div>`;
+  });
+  textHits.forEach(h => {
+    html += `<div class="tline">
+      <div class="ck">${esc(h.clock || '📄')}</div>
+      <div class="tx"><span class="pill purple">${esc(h.source)}</span> <b>${esc(h.title)}</b><br>${esc(h.text)}
+        <div class="actions"><button class="small" data-act="extract-text" data-id="${esc(h.sharedTextId)}">📅 이 텍스트로 일정 추출</button>
+        <button class="small primary" data-act="analyze-shared-ai" data-id="${esc(h.sharedTextId)}">🤖 AI로 분석</button></div>
+      </div>
+    </div>`;
+  });
+  if (recIds.length) html += `<div class="note">통화 ${recIds.length}건에서 제목·요약이 일치합니다.</div>`;
+  html += `</div>`;
+  return html;
+}
+
+function renderHome() {
+  const st = ui.snap.state || {};
+  const h = ui.snap.home || {};
+  const checks = ui.snap.checks || {};
+  let html = renderSummary();
+  html += `
+    <div class="searchbox">
+      <input id="searchInput" data-input="search" placeholder="🔎 통화 내용·전체 대본 문구 검색 (예: 갤린더)" value="${esc(ui.draft.search != null ? ui.draft.search : ui.search)}" autocomplete="off">
+      ${ui.search ? `<button data-act="clear-search">✕</button>` : ''}
+    </div>
+    <div id="searchArea">${renderSearchResults()}</div>`;
+
+  html += `<div class="chips">
+    <button class="chip ${ui.homeSeg === 'queue' ? 'on' : ''}" data-act="home-seg" data-seg="queue">⏳ 대기 ${h.pending || 0}</button>
+    <button class="chip ${ui.homeSeg === 'star1' ? 'on' : ''}" data-act="home-seg" data-seg="star1">☆1 ${(checks.star1 || []).length}</button>
+    <button class="chip ${ui.homeSeg === 'star2' ? 'on' : ''}" data-act="home-seg" data-seg="star2">☆2 ${(checks.star2 || []).length}</button>
+    <button class="chip ${ui.homeSeg === 'checked' ? 'on' : ''}" data-act="home-seg" data-seg="checked">☑ 체크 ${(checks.all || []).length}</button>
+    <button class="chip ${ui.homeSeg === 'recent' ? 'on' : ''}" data-act="home-seg" data-seg="recent">🕘 최근 정리</button>
+    <button class="chip ${ui.homeSeg === 'today' ? 'on' : ''}" data-act="home-seg" data-seg="today">📅 오늘 일정 ${h.today || 0}</button>
+  </div>`;
+
+  if (ui.homeSeg === 'queue') {
+    const waiting = h.waiting || [];
+    html += `<div class="sectionTitle">⏳ 처리 대기 <span class="count">순번대로 1탭 등록</span></div>`;
+    html += waiting.length ? waiting.map(queueCard).join('') : `<div class="card"><div class="empty">대기 중인 약속·업무가 없습니다. 새 통화가 녹음되면 자동으로 정리됩니다.</div></div>`;
+    const recent = (ui.snap.records || []).filter(r => r.done).sort((a, b) => b.processedAtMs - a.processedAtMs).slice(0, 3);
+    if (recent.length) {
+      html += `<div class="sectionTitle">🕘 최근 정리 <span class="count">${recent.length}건</span></div>`;
+      html += recent.map(recentRecordCard).join('');
+    }
+  } else if (ui.homeSeg === 'star1' || ui.homeSeg === 'star2' || ui.homeSeg === 'checked') {
+    const list = ui.homeSeg === 'star1' ? (checks.star1 || []) : ui.homeSeg === 'star2' ? (checks.star2 || []) : (checks.all || []);
+    html += `<div class="sectionTitle">${ui.homeSeg === 'star1' ? '☆1' : ui.homeSeg === 'star2' ? '☆2' : '☑ 체크한 항목'} <span class="count">${list.length}개</span></div>`;
+    html += list.length ? list.map(checkCard).join('') : `<div class="card"><div class="empty">아직 담긴 항목이 없습니다. 통화 상세의 대본 줄·업무에서 ☑ · ☆1 · ☆2를 눌러 담으세요.</div></div>`;
+  } else if (ui.homeSeg === 'recent') {
+    const recs = (ui.snap.records || []).slice().sort((a, b) => b.processedAtMs - a.processedAtMs);
+    html += `<div class="sectionTitle">🕘 최근 정리 <span class="count">${recs.length}건</span></div>`;
+    html += recs.length ? recs.map(recentRecordCard).join('') : `<div class="card"><div class="empty">아직 분석한 통화가 없습니다. 녹음 탭에서 녹음을 고르거나 샘플 체험을 해 보세요.</div></div>`;
+    html += renderChangeLog(6);
+  } else if (ui.homeSeg === 'today') {
+    const keys = h.todayKeys || [];
+    html += `<div class="sectionTitle">📅 오늘 일정 <span class="count">${keys.length}건</span></div>`;
+    html += keys.length ? keys.map(k => { const x = taskByKey(k); return x ? `<div class="card">${taskCardCore(x.rec, x.task, {})}</div>` : ''; }).join('')
+      : `<div class="card"><div class="empty">오늘 등록된 일정이 없습니다.</div></div>`;
+  }
+  return html;
+}
+
+function checkCard(c) {
+  const key = `chk:${c.fileId}:${c.id}`;
+  const playBtn = c.playable ? `<button class="small primary" data-act="play" data-id="${esc(c.fileId)}" data-sec="${c.timestampSec}">🔊 ${esc(c.clock)}부터 듣기</button>` : '';
+  return `<div class="card tight">
+    <div class="row between">
+      <div class="grow"><b>${esc(c.recordTitle)}</b> <span class="pill ${c.star === 1 ? 'orange' : c.star === 2 ? 'purple' : ''}">${c.star === 1 ? '☆1' : c.star === 2 ? '☆2' : '☑ 체크'}</span>
+        <div class="sub">${esc(c.clock)} · ${esc(c.title || '')}</div>
+        <div class="small" style="margin-top:3px">${esc(c.text)}</div>
+      </div>
+    </div>
+    <div class="actions">${playBtn}
+      <button class="small" data-act="toggle-checked" data-id="${esc(c.fileId)}" data-check-id="${esc(c.id)}">☑ 체크 해제</button>
+      ${btnArmed(key + ':rm', '🗑️ 목록에서 삭제', '정말 삭제?', 'small danger', `data-act="remove-check" data-id="${esc(c.fileId)}" data-check-id="${esc(c.id)}"`)}
+    </div>
+  </div>`;
+}
+
+function recentRecordCard(rec) {
+  const key = `rec:${rec.fileId}:del`;
+  const done = rec.done;
+  const tasks = (rec.tasks || []).slice(0, 3).map(t => `<div class="small">${t.status === 'REGISTERED' ? '✅' : t.status === 'DISMISSED' ? '⚪' : '🟠'} ${esc(t.title)} · ${esc(t.dateLabel || '일시 미정')} ${statusPill(t)}</div>`).join('');
+  const more = (rec.tasks || []).length > 3 ? `<div class="note">… 외 ${(rec.tasks.length - 3)}건</div>` : '';
+  const playBtn = rec.durationMs > 0 ? `<button data-act="play" data-id="${esc(rec.fileId)}" data-sec="0">🔊 듣기</button>` : '';
+  return `<div class="card">
+    <div class="row between" style="align-items:flex-start">
+      <div class="grow">
+        <div class="title">${rec.demo ? '🧪 ' : ''}${esc(rec.counterpartText || rec.displayName)}</div>
+        <div class="sub">${esc(rec.recordedLabel || rec.callDate)} · ${esc(rec.durationLabel || '')} · ${esc(rec.sourceLabel || '')}</div>
+      </div>
+      ${categoryPill(rec)}
+    </div>
+    <div style="margin-top:5px;font-size:13px">${done ? esc(rec.summary || '요약 없음') : `<span class="pill red">분석 실패</span> <span class="small">${esc(rec.error || '')}</span>`}</div>
+    <div class="row" style="margin-top:5px">${briefBlock(rec)}</div>
+    ${tasks ? `<div style="margin-top:6px">${tasks}${more}</div>` : ''}
+    <div class="actions">
+      <button data-act="detail" data-id="${esc(rec.fileId)}">📋 대본·상세</button>
+      ${playBtn}
+      <button data-act="open-add-schedule" data-id="${esc(rec.fileId)}">📅 일정 추가</button>
+      ${!done && rec.durationMs > 0 ? `<button data-act="retry" data-id="${esc(rec.fileId)}">↻ 재시도</button>` : ''}
+      ${btnArmed(key, '🗑️ 목록에서 삭제', '정말 삭제?', 'danger', `data-act="delete-record" data-id="${esc(rec.fileId)}" data-name="${esc(rec.displayName)}"`)}
+    </div>
+  </div>`;
+}
+
+function renderChangeLog(limit) {
+  const list = (ui.snap.changeLog || []).slice(0, limit || 10);
+  if (!list.length) return '';
+  return `<div class="sectionTitle">🗂️ 최근 변경 내역 <span class="count">${list.length}건</span></div>
+    <div class="card tight">${list.map(e => `<div class="small" style="padding:3px 0">${esc(e.line)} <span class="muted tiny">· ${esc(e.timeLabel)}</span></div>`).join('')}</div>`;
+}
+
+// ───────────────────────── 녹음 탭 ─────────────────────────
+function renderRecordings() {
+  const st = ui.snap.state || {};
+  const prov = (ui.snap.providers || []).find(p => p.selected) || {label:'Gemini', audioSupported:true};
+  let html = '';
+  if (st.analysingId) html += `<div class="banner blue">⏳ AI가 분석 중입니다… (${esc(st.analysingId)}) 잠시만 기다려 주세요.</div>`;
+  if (!st.permissionsGranted) {
+    html += `<div class="banner red">권한이 필요합니다: ${esc((st.missingPermissions || []).join(', ') || '녹음 파일·캘린더')}
+      <div class="actions"><button class="primary small" data-act="request-permissions">권한 허용</button></div></div>`;
+  }
+  if (prov && prov.audioSupported === false) {
+    html += `<div class="banner">${esc(prov.label)}는 오디오를 직접 듣지 못합니다. 녹음 분석은 Gemini/OpenAI로 하고, 아래 저장된 텍스트는 ${esc(prov.label)}로 분석할 수 있습니다.</div>`;
+  }
+  html += `<div class="card">
+    <div class="actions" style="margin-top:0">
+      <button class="primary" data-act="pick-audio">＋ 파일 고르기</button>
+      <button data-act="open-voice-app">🎙️ 삼성 음성녹음 열기</button>
+      <button data-act="refresh-recordings">↻ 새로고침</button>
+      <button data-act="sample-demo">▶ 샘플 체험</button>
+    </div>
+    <div class="note">설치 후 새로 생긴 통화녹음은 자동으로 감지·분석됩니다(자동 감시 ${st.autoEnabled ? 'ON' : 'OFF'}). 예전 녹음은 목록에서 직접 분석하세요.</div>
+  </div>`;
+
+  const recs = ui.snap.records || [];
+  const recMap = {}; recs.forEach(r => recMap[r.fileId] = r);
+  const recordings = ui.snap.recordings || [];
+  html += `<div class="sectionTitle">📱 기기 녹음 <span class="count">${recordings.length}개</span></div>`;
+  if (!recordings.length) {
+    html += `<div class="card"><div class="empty">기기에서 녹음을 찾지 못했습니다. 권한을 허용했는지 확인하거나 '＋ 파일 고르기'로 직접 골라 주세요.</div></div>`;
+  } else {
+    recordings.forEach(r => {
+      const rec = recMap[r.fileId];
+      let stateHtml = '';
+      if (r.analysing) stateHtml = `<span class="pill blue">분석 중…</span>`;
+      else if (r.analyzed) stateHtml = `<span class="pill green">✓ 분석됨</span>`;
+      else if (r.failed) stateHtml = `<span class="pill red">분석 실패</span><div class="note">${esc(r.error || '')}</div>`;
+      else stateHtml = `<span class="pill">미분석</span>`;
+      html += `<div class="card tight">
+        <div class="recording">
+          <div class="grow">
+            <div class="name">${esc(r.displayName)}</div>
+            <div class="sub">${esc(r.recordedAtText || r.callDate)} · ${esc(r.durationLabel || '')} · ${esc(r.category || '')}</div>
+          </div>
+          ${stateHtml}
+        </div>
+        <div class="actions">
+          <button class="primary small" data-act="analyze" data-id="${esc(r.fileId)}" ${r.analysing ? 'disabled' : ''}>🤖 ${esc(prov.label)}로 분석</button>
+          ${rec ? `<button class="small" data-act="detail" data-id="${esc(r.fileId)}">📋 대본·상세</button>` : ''}
+          ${rec && !rec.done ? `<button class="small warn" data-act="retry" data-id="${esc(r.fileId)}">↻ 재시도</button>` : ''}
+          <button class="small" data-act="open-external" data-id="${esc(r.fileId)}">원본 앱으로 열기</button>
+        </div>
+      </div>`;
+    });
+  }
+
+  // 저장된 텍스트(삼성 음성녹음 .txt 공유 등)
+  const texts = ui.snap.sharedTexts || [];
+  html += `<div class="sectionTitle">📄 저장된 텍스트 <span class="count">${texts.length}개</span></div>`;
+  if (!texts.length) {
+    html += `<div class="card"><div class="empty">삼성 음성녹음에서 '공유 → 텍스트 파일(.txt)'로 보내면 여기에 저장됩니다.</div></div>`;
+  } else {
+    texts.forEach(t => {
+      const key = `txt:${t.id}:del`;
+      const open = ui.openTextId === t.id;
+      html += `<div class="card tight">
+        <div class="row between">
+          <div class="grow"><b>${esc(t.titleText)}</b></div>
+          <span class="pill">${t.lineCount}줄</span>
+        </div>
+        <div class="sub">${new Date(t.savedAtMs).toLocaleString('ko-KR')}${t.sourceName ? ' · ' + esc(t.sourceName) : ''}</div>
+        <div class="small" style="margin-top:4px">${esc(t.preview)}</div>
+        ${open ? `<pre class="out">${esc(t.text)}</pre>` : ''}
+        <div class="actions">
+          <button class="small primary" data-act="analyze-shared-ai" data-id="${esc(t.id)}">🤖 ${esc(prov.label)}로 분석</button>
+          <button class="small" data-act="extract-text" data-id="${esc(t.id)}">📅 일정 추출 (AI 0원)</button>
+          <button class="small" data-act="toggle-shared-text" data-id="${esc(t.id)}">${open ? '접기' : '📋 전체 보기'}</button>
+          ${btnArmed(key, '🗑️ 목록에서 삭제', '정말 삭제?', 'small danger', `data-act="delete-shared-text" data-id="${esc(t.id)}"`)}
+        </div>
+      </div>`;
+    });
+  }
+
+  html += `<div class="card">
+    <div class="bold">📝 변환된 텍스트 직접 넣기</div>
+    <div class="note">기기 STT(삼성 음성녹음 변환 등)로 만든 대본을 붙여넣으면 일정 추출(무료) 또는 고른 AI로 분석할 수 있습니다.</div>
+    <div class="field" style="margin-top:6px"><input id="sharedFileName" data-input="sharedFileName" placeholder="파일 이름(선택) 예: 음성 2026-12-19" value="${esc(ui.draft.sharedFileName != null ? ui.draft.sharedFileName : (st.sourceFileName || ''))}"></div>
+    <div class="field"><textarea id="sharedTextArea" data-input="sharedText">${esc(ui.draft.sharedText != null ? ui.draft.sharedText : (st.sharedText || ''))}</textarea></div>
+    <div class="actions">
+      <button class="primary small" data-act="analyze-pasted-ai">🤖 ${esc(prov.label)}로 분석</button>
+      <button class="small" data-act="extract-text">📅 일정 추출 (AI 0원)</button>
+      <button class="small" data-act="clear-pasted">비우기</button>
+    </div>
+  </div>`;
+
+  const removed = ui.snap.removed || [];
+  if (removed.length) {
+    html += `<div class="sectionTitle">🗑️ 목록에서 삭제한 녹음 <span class="count">${removed.length}개 · 기기 파일은 그대로</span></div>`;
+    removed.forEach(r => {
+      html += `<div class="card tight"><div class="row between"><div class="grow"><b>${esc(r.title)}</b></div>
+        <button class="small" data-act="restore-removed" data-id="${esc(r.fileId)}">↩ 목록으로 되돌리기</button></div></div>`;
+    });
+  }
+  return html;
+}
+
+// ───────────────────────── 일정 탭 ─────────────────────────
+function renderSchedule() {
+  const h = ui.snap.home || {};
+  const recs = ui.snap.records || [];
+  const st = ui.snap.state || {};
+  const entries = [];
+  recs.forEach(rec => (rec.tasks || []).forEach(t => entries.push({rec, t})));
+  let keys;
+  if (ui.schedSeg === 'upcoming') keys = (h.upcoming || []).map(x => x.key);
+  else if (ui.schedSeg === 'review') keys = h.reviewKeys || [];
+  else if (ui.schedSeg === 'dismissed') keys = h.dismissedKeys || [];
+  else keys = (h.doneKeys || []);
+  const map = {}; entries.forEach(e => map[e.t.key] = e);
+
+  let html = `<div class="chips">
+    <button class="chip ${ui.schedSeg === 'upcoming' ? 'on' : ''}" data-act="sched-seg" data-seg="upcoming">📅 예정 ${(h.upcoming || []).length}</button>
+    <button class="chip ${ui.schedSeg === 'review' ? 'on' : ''}" data-act="sched-seg" data-seg="review">🟠 확인 필요 ${(h.reviewKeys || []).length}</button>
+    <button class="chip ${ui.schedSeg === 'registered' ? 'on' : ''}" data-act="sched-seg" data-seg="registered">✅ 등록됨 ${recs.reduce((n, r) => n + (r.registeredCount || 0), 0)}</button>
+    <button class="chip ${ui.schedSeg === 'dismissed' ? 'on' : ''}" data-act="sched-seg" data-seg="dismissed">⚪ 제외 ${(h.dismissedKeys || []).length}</button>
+  </div>`;
+  if (ui.schedSeg === 'registered') keys = entries.filter(e => e.t.status === 'REGISTERED').map(e => e.t.key).sort((a, b) => (map[a].t.startMillis || 0) - (map[b].t.startMillis || 0));
+  const overlap = ui.snap.overlap || [];
+  if (st.featureOverlapAlert && overlap.length && ui.schedSeg === 'upcoming') {
+    html += `<div class="banner">⚠️ 시간 겹침 주의 — ${overlap.slice(0, 3).map(o => esc(o.summary)).join(' / ')}</div>`;
+  }
+  html += `<div class="sectionTitle">${ui.schedSeg === 'upcoming' ? '📅 예정된 일정' : ui.schedSeg === 'review' ? '🟠 확인 필요' : ui.schedSeg === 'dismissed' ? '⚪ 제외한 항목' : '✅ 등록된 일정'} <span class="count">${keys.length}건</span></div>`;
+  html += keys.length ? keys.map(k => {
+    const e = map[k];
+    if (!e) return '';
+    return `<div class="card">
+      <div class="row between" style="align-items:flex-start">
+        <div class="grow"><div class="tiny muted">${esc(e.t.dateLabel || '일시 미정')} · ${esc(e.rec.counterpartText || e.rec.displayName)}</div></div>
+        ${categoryPill(e.rec)}
+      </div>
+      ${taskCardCore(e.rec, e.t, {})}
+    </div>`;
+  }).join('') : `<div class="card"><div class="empty">목록이 비어 있습니다.</div></div>`;
+  html += renderChangeLog(12);
+  return html;
+}
+
+// ───────────────────────── 보고서 탭 ─────────────────────────
+function renderReport() {
+  const st = ui.snap.state || {};
+  const docs = ui.snap.workDocs || [];
+  const out = st.workOutput;
+  const presets = [['today','오늘'],['week','이번 주'],['month','이번 달'],['custom','직접 지정']];
+  const prov = (ui.snap.providers || []).find(p => p.selected) || {label:'Gemini', hasKey:false};
+  let html = `<div class="card">
+    <div class="row between">
+      <div class="grow"><b>📁 업무 폴더</b><div class="sub">${st.workFolderUri ? esc(st.workFolderName || '지정됨') : '아직 지정하지 않았습니다'}</div></div>
+      <button class="small" data-act="pick-work-folder">폴더 고르기</button>
+      ${st.workFolderUri ? '<button class="small" data-act="refresh-work-docs">↻</button>' : ''}
+    </div>
+    ${st.workFolderUri ? `<div class="note">읽을 수 있는 문서 ${docs.length}개 (.txt .md .csv .json 등)</div>` : `<div class="note">업무 폴더를 지정하면 통화에 맞는 자료를 먼저 보여 주고, 기간 보고서·업무 초안을 만들어 줍니다.</div>`}
+  </div>`;
+  if (docs.length) {
+    html += `<div class="card tight">${docs.slice(0, 8).map(d => `<div style="padding:5px 0;border-bottom:1px solid #f1f2f5">
+      <div class="row between"><b class="small">${esc(d.name)}</b><span class="tiny muted">${esc(d.modifiedLabel)}</span></div>
+      <div class="tiny muted">${esc(d.preview || '')}</div></div>`).join('')}
+      ${docs.length > 8 ? `<div class="note">… 외 ${docs.length - 8}개</div>` : ''}</div>`;
+  }
+  html += `<div class="card">
+    <div class="bold">📊 기간 보고서 · 📝 업무 초안</div>
+    <div class="chips" style="margin-top:6px">${presets.map(([k, l]) => `<button class="chip ${ui.workPreset === k ? 'on' : ''}" data-act="work-preset" data-key="${k}">${l}</button>`).join('')}</div>
+    ${ui.workPreset === 'custom' ? `<div class="grid2 field">
+      <div><label>시작일</label><input type="date" id="workStart" data-input="workStart" value="${esc(ui.workStart || '')}"></div>
+      <div><label>끝일</label><input type="date" id="workEnd" data-input="workEnd" value="${esc(ui.workEnd || '')}"></div>
+    </div>` : ''}
+    <div class="actions">
+      <button class="primary" data-act="gen-work" data-kind="report" ${st.workGenerating ? 'disabled' : ''}>${st.workGenerating ? '만드는 중…' : '📊 기간 보고서 만들기'}</button>
+      <button data-act="gen-work" data-kind="draft" ${st.workGenerating ? 'disabled' : ''}>📝 업무 초안 만들기</button>
+    </div>
+    <div class="note">${prov.hasKey ? esc(prov.label) + '로 다듬습니다. 실패하거나 키가 없으면 로컬 템플릿으로 바로 만듭니다.' : 'API 키가 없어 로컬 템플릿으로 만듭니다. 설정 > AI 제공자에서 키를 넣으면 AI가 다듬습니다.'}</div>
+  </div>`;
+  if (out) {
+    html += `<div class="card">
+      <div class="row between"><div class="grow"><b>${esc(out.title)}</b> <span class="pill blue">${esc(out.periodLabel || '')}</span>
+        <div class="sub">문서 ${out.docCount}건 · 통화 ${out.callCount}건 · 체크 ${out.checkCount}개 · ${esc(out.note || '')}</div></div></div>
+      <pre class="out">${esc(out.text)}</pre>
+      <div class="actions">
+        <button class="primary small" data-act="copy-work">📋 복사</button>
+        <button class="small" data-act="share-work">📤 공유</button>
+      </div>
+    </div>`;
+  }
+  return html;
+}
+
+// ───────────────────────── 설정 탭 ─────────────────────────
+function renderSettings() {
+  const st = ui.snap.state || {};
+  const providers = ui.snap.providers || [];
+  const kw = ui.snap.keywords || {};
+  const cals = ui.snap.calendars || [];
+  const b = ui.snap.bridge || {};
+  let html = '';
+
+  // AI 제공자
+  html += `<div class="sectionTitle">🧠 AI 제공자 <span class="count">전환 즉시 적용</span></div>`;
+  providers.forEach(p => {
+    const armedKey = `keyclear:${p.id}`;
+    const keyText = ui.draft['key_' + p.id] != null ? ui.draft['key_' + p.id] : '';
+    const testing = st.keyTest && st.keyTest.provider === p.id;
+    html += `<div class="prov ${p.selected ? 'on' : ''}" data-act="select-provider" data-id="${p.id}">
+      <div class="row between"><div><span class="dot"></span><b>${esc(p.label)}</b> ${p.selected ? '<span class="pill blue">사용 중</span>' : ''}
+        ${p.hasKey ? `<span class="pill green">키 있음 ${esc(p.maskedKey || '')}</span>` : '<span class="pill red">키 없음</span>'}</div></div>
+      <div class="note">${esc(p.summary)}</div>
+      <div class="note">${esc(p.note)}</div>
+    </div>`;
+    if (p.selected) {
+      html += `<div class="card tight">
+        <div class="field"><label>${esc(p.label)} API 키</label>
+          <input type="password" id="key_${p.id}" data-input="key_${p.id}" placeholder="${esc(p.keyHint)}" value="${esc(keyText)}" autocomplete="off">
+        </div>
+        <div class="actions">
+          <button class="primary small" data-act="save-key" data-id="${p.id}">저장</button>
+          <button class="small" data-act="test-key" data-id="${p.id}">테스트</button>
+          ${btnArmed(armedKey, '지우기', '정말 지울까요?', 'small danger', `data-act="clear-key" data-id="${p.id}"`)}
+        </div>
+        ${testing && st.keyTest ? `<div class="note" style="color:${st.keyTest.testing ? '#2563eb' : st.keyTest.ok ? '#15803d' : '#dc2626'}">${st.keyTest.testing ? '확인 중…' : esc(st.keyTest.text)}</div>` : ''}
+        <div class="note">키는 ${esc(st.keyStorageLabel || 'AES-256 암호화 저장')}에 보관되고, 기존 Gemini 키는 그대로 유지됩니다.</div>
+      </div>`;
+    }
+  });
+
+  // 자동 · 일정
+  html += `<div class="sectionTitle">⚙️ 자동 · 일정</div><div class="card tight">
+    <div class="toggle"><div><b>자동 통화 감시</b><div class="note">새 녹음이 생기면 자동 감지·분석·캘린더 등록</div></div>
+      <label class="switch"><input type="checkbox" data-change="setAuto" ${st.autoEnabled ? 'checked' : ''}><span></span></label></div>
+    <div class="toggle"><div><b>일정 10분 전 알림</b><div class="note">등록하는 캘린더 일정에 알림 포함</div></div>
+      <label class="switch"><input type="checkbox" data-change="setReminder" ${st.reminderEnabled ? 'checked' : ''}><span></span></label></div>
+    <div class="field" style="margin-top:8px"><label>미팅 조율(시간·장소 변경) 시 기존 일정 처리</label>
+      <select data-change="setReschedulePolicy">${(st.reschedulePolicies || []).map(p => `<option value="${esc(p.key)}" ${p.key === st.reschedulePolicy ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select>
+      <div class="note">${esc(((st.reschedulePolicies || []).find(p => p.key === st.reschedulePolicy) || {}).description || '')}</div>
+    </div>
+    <div class="field"><label>저장할 캘린더</label>
+      <select data-change="selectCalendar">
+        <option value="0" ${!st.selectedCalendarId ? 'selected' : ''}>자동 선택 (구글 기본 → 첫 캘린더)</option>
+        ${cals.map(c => `<option value="${c.id}" ${c.id === st.selectedCalendarId ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}
+      </select>
+      <div class="note">${esc(st.calendarName || '')}${cals.length ? '' : ' · 캘린더 권한을 허용하면 선택할 수 있습니다'}</div>
+    </div>
+  </div>`;
+
+  // 기능 ON/OFF
+  const feats = [
+    ['oneTouch','1탭 바로 캘린더 등록','끄면 등록 전에 한 번 확인합니다', st.featureOneTouchRegister],
+    ['fuzzy','오타·유사 발음 추론','갤린더→캘린더, 일벙→일정', st.featureFuzzyMatch],
+    ['voiceCheck','🎙️ 음성 체크','말로 체크·별·삭제', st.featureVoiceCheck],
+    ['relatedDocs','업무 폴더 자료 자동 추천','📎 관련 업무 자료 먼저 보여 주기', st.featureRelatedDocs],
+    ['workReports','기간 보고서 · 업무 초안','업무 폴더 + 통화 맥락', st.featureWorkReports],
+    ['widgetQuick','위젯 빠른 체크/수정','위젯에서 1탭 완료·메모 수정', st.featureWidgetQuick],
+    ['overlapAlert','시간 겹침 알림','±30분 겹치는 약속 배지·팝업', st.featureOverlapAlert]
+  ];
+  html += `<div class="sectionTitle">🔧 기능 ON/OFF</div><div class="card tight">${feats.map(([k, title, desc, val]) => `
+    <div class="toggle"><div><b>${esc(title)}</b><div class="note">${esc(desc)}</div></div>
+      <label class="switch"><input type="checkbox" data-change="setFeature" data-key="${k}" ${val ? 'checked' : ''}><span></span></label></div>`).join('')}
+  </div>`;
+
+  // 맞춤 단어
+  const limitLabel = st.keywordLimit === -1 ? '무제한' : (st.keywordLimit || 3) + '개';
+  html += `<div class="sectionTitle">🏷️ 맞춤 단어 <span class="count">내 단어 ${kw.customCount || 0} / ${limitLabel}</span></div>
+  <div class="card tight">
+    <div class="tiny muted">기본 말투 (한도 미포함 ${kw.defaultCount || 0}/${kw.presetCount || 8})</div>
+    <div style="margin-top:4px">${(kw.preset || []).map(p => {
+      const on = (kw.defaults || []).includes(p);
+      return `<span class="kw ${on ? 'on' : ''}">${esc(p)} <button data-act="toggle-preset" data-word="${esc(p)}" data-on="${on ? '1' : '0'}">${on ? '×' : '+'}</button></span>`;
+    }).join('')}</div>
+    <div class="tiny muted" style="margin-top:6px">내가 추가한 단어 (한도 적용)</div>
+    <div style="margin-top:4px">${(kw.customs || []).length ? (kw.customs || []).map(c => `<span class="kw">${esc(c)} <button data-act="remove-keyword" data-word="${esc(c)}">×</button></span>`).join('') : '<span class="tiny muted">없음</span>'}</div>
+    <div class="row" style="margin-top:6px">
+      <input id="kwInput" data-input="kwInput" class="grow" placeholder="단어·문구 추가 (예: 견적 미팅)" value="${esc(ui.draft.kwInput || '')}">
+      <button class="primary small" data-act="add-keyword">추가</button>
+      <button class="small" data-act="restore-keywords">기본값 복원</button>
+    </div>
+  </div>`;
+
+  // 백업·복구
+  html += `<div class="sectionTitle">💾 백업 · 재설치 자동 복구</div><div class="card tight">
+    <div class="toggle"><div><b>재설치 시 API 키·기록 자동 복구</b><div class="note">앱을 지웠다 다시 깔아도 첫 실행에서 되살립니다</div></div>
+      <label class="switch"><input type="checkbox" data-change="setAutoBackup" ${st.autoBackup ? 'checked' : ''}><span></span></label></div>
+    <div class="note">마지막 백업: ${esc(st.lastBackupLabel || '아직 없음')}${st.backupPlace ? ' · ' + esc(st.backupPlace) : ''}</div>
+    <div class="actions">
+      <button class="small" data-act="backup-now">💾 지금 백업</button>
+      <button class="small" data-act="copy-backup">🔑 키·기록 백업 복사</button>
+      <button class="small" data-act="restore-clipboard">📥 붙여넣기 복구</button>
+      <button class="small" data-act="restore-file">📂 백업 파일에서 복구</button>
+    </div>
+    ${st.keyRepairNote ? `<div class="note">${esc(st.keyRepairNote)}</div>` : ''}
+  </div>`;
+
+  // 권한 · 위젯
+  html += `<div class="sectionTitle">🔐 권한 · 위젯</div><div class="card tight">
+    <div class="row between"><div><b>권한</b><div class="note">${st.permissionsGranted ? '녹음 파일·캘린더 권한 모두 허용됨' : '부족: ' + esc((st.missingPermissions || []).join(', '))}</div></div>
+      <button class="small ${st.permissionsGranted ? '' : 'primary'}" data-act="request-permissions">${st.permissionsGranted ? '다시 확인' : '권한 허용'}</button></div>
+    <div class="row between" style="margin-top:8px"><div><b>홈 화면 위젯</b><div class="note">1×1 ~ 큰 캘린더 크기, 위젯에서 바로 체크·메모 수정</div></div>
+      <button class="small" data-act="widget-pin">위젯 추가</button></div>
+  </div>`;
+
+  // 플랜·광고
+  html += `<div class="sectionTitle">💎 플랜 · 광고 <span class="count">${esc(st.planTitle || '')}</span></div><div class="card tight">
+    <div class="toggle"><div><b>광고 제거 패스 미리보기</b><div class="note">화면 동선 확인용 (실제 결제 아님)</div></div>
+      <label class="switch"><input type="checkbox" data-change="setAdsRemovedPreview" ${st.adsRemovedPreview ? 'checked' : ''}><span></span></label></div>
+    <div class="toggle"><div><b>Pro 구독 미리보기</b><div class="note">출시 예정 — 키 없이 분석·아침 브리핑</div></div>
+      <label class="switch"><input type="checkbox" data-change="setProPreview" ${st.proPreview ? 'checked' : ''}><span></span></label></div>
+    <div class="actions"><button class="small" data-act="test-ad">전면 광고 미리 보기</button></div>
+    <div style="margin-top:8px">${(ui.snap.plans || []).map(p => `<div class="card tight" style="margin-bottom:6px;${p.highlighted ? 'border-color:#93b4ff;background:#f5f9ff' : ''}">
+      <div class="row between"><b>${esc(p.title)}</b><span class="pill ${p.highlighted ? 'blue' : ''}">${esc(p.price)} / ${esc(p.period)}${p.badge ? ' · ' + esc(p.badge) : ''}</span></div>
+      <div class="note">${esc(p.description)}</div>
+      <div class="tiny muted" style="margin-top:3px">${(p.features || []).map(f => '· ' + esc(f)).join('<br>')}</div></div>`).join('')}</div>
+  </div>`;
+
+  // 필터·추출 기준
+  const g = ui.snap.filterGuide || {};
+  html += `<details class="guide"><summary>📋 필터 · 추출 기준 보기</summary>
+    <div class="tiny muted" style="margin-top:6px"><b>포함 폴더</b><br>${(g.includedFolders || []).map(esc).join('<br>')}</div>
+    <div class="tiny muted" style="margin-top:6px"><b>제외 폴더</b><br>${(g.excludedFolders || []).map(esc).join('<br>')}</div>
+    <div class="tiny muted" style="margin-top:6px"><b>추출 규칙</b><br>${(g.extractionRules || []).map(r => '· ' + esc(r.title) + ' — ' + esc(r.detail)).join('<br>')}</div>
+    <div class="tiny muted" style="margin-top:6px"><b>기한 모호 처리</b><br>${(g.vaguePolicy || []).map(esc).join('<br>')}</div>
+    <div class="tiny muted" style="margin-top:6px">프롬프트 반영 맞춤 단어 최대 ${g.promptKeywordLimit || 50}개</div>
+  </details>`;
+
+  // 고급 · 버전
+  html += `<div class="sectionTitle">🧹 고급</div><div class="card tight">
+    <div class="row between"><div><b>내 기록 전체 초기화</b><div class="note">통화 기록·메모·음성 체크·추가 단어 (API 키·기능 설정은 유지)</div></div></div>
+    <div class="actions">${btnArmed('reset-all', '🗑 내 기록 전체 초기화', '정말 모두 지울까요?', 'danger', 'data-act="reset-all"')}</div>
+  </div>`;
+  html += `<div class="card tight tiny muted">
+    앱 v${esc(b.appVersion || '14.0')} (code ${b.appCode || 16}) · 웹 UI v${esc(b.webUiVersion || WEB_UI_VERSION)} · 브리지 v${b.version || 1}<br>
+    웹 주소 <code>${esc(b.webUrl || 'https://glpglp-star.github.io/CallContext/')}</code><br>
+    ${b.remoteLoaded ? 'GitHub Pages 최신 화면을 불러왔습니다 (자동 업데이트 ON)' : b.usingFallback ? '로컬 번들(오프라인)로 열었습니다' : '웹 화면을 불러오는 중'}<br>
+    앱 재설치 없이 화면·문구·AI 프롬프트가 자동 업데이트됩니다.
+  </div>`;
+  return html;
+}
+
+// ───────────────────────── 상세 · 모달 ─────────────────────────
+function renderModal() {
+  const root = $('#modalRoot');
+  const st = ui.snap && ui.snap.state || {};
+  let html = '';
+
+  // 전면 광고(무료 플랜)
+  if (st.pendingAd) {
+    const ad = st.pendingAd;
+    html += `<div class="overlay"><div class="sheet" style="max-width:420px;border-radius:16px;margin-bottom:80px" data-modal="ad">
+      <div class="tiny muted">광고 · ${esc(ad.sponsor || '')}</div>
+      <div class="title" style="margin:6px 0">${esc(ad.headline || '')}</div>
+      <div class="small">${esc(ad.body || '')}</div>
+      <div class="actions"><button class="primary" data-act="ad-cta" data-id="${ad.id}">${esc(ad.cta || '자세히')}</button>
+      <button data-act="ad-close" data-id="${ad.id}">닫기</button></div>
+    </div></div>`;
+  }
+  // 맞춤 단어 한도
+  if (st.keywordLimitHit) {
+    html += `<div class="overlay"><div class="sheet" style="max-width:420px;border-radius:16px;margin-bottom:80px" data-modal="kwlimit">
+      <div class="title">🏷️ 맞춤 단어 한도</div>
+      <div class="small" style="margin-top:6px">지금 플랜에서는 내 단어를 ${esc(st.keywordLimitLabel || '')}까지 넣을 수 있습니다. 광고 제거 패스(15개)나 Pro(무제한)에서 더 넣을 수 있습니다.</div>
+      <div class="actions"><button class="primary" data-act="kwlimit-plans">플랜 보기</button><button data-act="kwlimit-close">닫기</button></div>
+    </div></div>`;
+  }
+  // 등록 일시 지정
+  if (ui.modal === 'register' || ui.modal === 'add-schedule') {
+    const d = ui.modalData || {};
+    html += `<div class="overlay"><div class="sheet" data-modal="register">
+      <div class="sheet-head"><b>${ui.modal === 'register' ? '📅 일시 지정해 등록' : '📅 일정 추가'}</b><button class="ghost" style="margin-left:auto" data-act="close-modal">닫기</button></div>
+      ${ui.modal === 'add-schedule' ? `<div class="field"><label>제목</label><input id="addSchedTitle" value="${esc(d.title || '')}"></div>` : `<div class="small" style="margin-bottom:8px"><b>${esc(d.title || '')}</b>${d.quote ? '<div class="quote">' + esc(d.quote) + '</div>' : ''}</div>`}
+      <div class="grid2">
+        <div class="field"><label>날짜</label><input type="date" id="regDate" value="${esc(d.date || '')}"></div>
+        <div class="field"><label>시간</label><input type="time" id="regTime" value="${esc(d.time || '')}"></div>
+      </div>
+      <div class="actions"><button class="primary" data-act="submit-register-modal">${ui.modal === 'register' ? '캘린더에 등록' : '일정 추가'}</button><button data-act="close-modal">취소</button></div>
+    </div></div>`;
+  }
+  // 통화 상세
+  if (ui.detailId && ui.detailRecord) {
+    const rec = ui.detailRecord;
+    const key = `detaildel:${rec.fileId}`;
+    const trans = rec.transcript || [];
+    const q = ui.detailSearch.trim();
+    const fq = fold(q);
+    let transHtml = trans.map((line, i) => {
+      const hit = fq && fold(line.text).includes(fq);
+      const cand = esc(JSON.stringify({id: 'seg_' + line.timestampSec, kind: 'segment', timestampSec: line.timestampSec, text: line.text, title: line.text.slice(0, 30), checked: false}));
+      return `<div class="tline ${hit ? 'hit' : ''}" data-line="${i}">
+        <div class="ck">${esc(line.clock)}</div>
+        <div class="tx"><span class="sp ${line.isMe ? '' : 'other'}">${esc(line.isMe ? '나' : line.speaker)}</span> ${esc(line.text)}</div>
+        <div class="ops">
+          ${rec.durationMs > 0 ? `<button data-act="play" data-id="${esc(rec.fileId)}" data-sec="${line.timestampSec}">🔊</button>` : ''}
+          <button data-act="vc-toggle" data-id="${esc(rec.fileId)}" data-cand="${cand}" title="체크">☑</button>
+          <button data-act="vc-star" data-id="${esc(rec.fileId)}" data-star="1" data-cand="${cand}">☆1</button>
+          <button data-act="vc-star" data-id="${esc(rec.fileId)}" data-star="2" data-cand="${cand}">☆2</button>
+        </div>
+      </div>`;
+    }).join('');
+    if (!trans.length) transHtml = `<div class="empty">저장된 대본이 없습니다.${rec.durationMs > 0 ? ' Gemini/OpenAI로 분석하면 전체 대화 대본이 여기에 들어옵니다.' : ''}</div>`;
+    const hitCount = fq ? trans.filter(l => fold(l.text).includes(fq)).length : 0;
+
+    const tasksHtml = (rec.tasks || []).map(t => `<div class="card tight" style="margin-bottom:6px">${taskCardCore(rec, t, {noDelete:true, noDetail:true})}</div>`).join('');
+    const checksHtml = (rec.voiceChecksVisible || (rec.voiceChecks || []).filter(c => c.checked)).map(c => `
+      <div class="row between card tight" style="margin-bottom:5px">
+        <div class="grow small"><span class="pill ${c.star === 1 ? 'orange' : c.star === 2 ? 'purple' : ''}">${c.star === 1 ? '☆1' : c.star === 2 ? '☆2' : '☑'}</span> <b>${esc(c.clock)}</b> ${esc(c.text)}</div>
+        <div class="row">${rec.durationMs > 0 ? `<button class="small" data-act="play" data-id="${esc(rec.fileId)}" data-sec="${c.timestampSec}">🔊</button>` : ''}
+        ${btnArmed(`dchk:${rec.fileId}:${c.id}`, '🗑', '정말?', 'small danger', `data-act="remove-check" data-id="${esc(rec.fileId)}" data-check-id="${esc(c.id)}"`)}</div>
+      </div>`).join('');
+    const docs = ui.detailDocs || [];
+    const docsHtml = docs.length ? `<div class="sectionTitle">📎 관련 업무 자료</div>` + docs.map(d => `<div class="card tight" style="margin-bottom:5px">
+      <div class="row between"><b class="small">${esc(d.name)}</b><span class="pill blue">${d.percent}%</span></div>
+      <div class="tiny muted">${esc(d.preview || '')}</div>
+      <div class="actions"><button class="small" data-act="draft-for-doc" data-id="${esc(rec.fileId)}" data-doc="${esc(d.name)}">📝 이 통화+자료로 업무 초안</button></div>
+    </div>`).join('') : '';
+    const prov = (ui.snap.providers || []).find(p => p.selected) || {label:'Gemini'};
+
+    html += `<div class="overlay"><div class="sheet" data-modal="detail">
+      <div class="sheet-head">
+        <div class="grow"><b>${esc(rec.counterpartText || rec.displayName)}</b>
+          <div class="tiny muted">${esc(rec.recordedLabel || rec.callDate)} · ${esc(rec.durationLabel || '')} · ${esc(rec.sourceLabel || '')}</div></div>
+        <button class="ghost" data-act="close-detail">닫기 ✕</button>
+      </div>
+      <div class="row">${categoryPill(rec)} ${rec.demo ? '<span class="pill">샘플 체험</span>' : ''}</div>
+      ${briefBlock(rec)}
+      <div class="small" style="margin-top:6px"><b>요약</b> · ${esc(rec.summary || '없음')}</div>
+      <div class="actions">
+        ${rec.durationMs > 0 ? `<button class="primary small" data-act="play" data-id="${esc(rec.fileId)}" data-sec="0">▶ 처음부터 듣기</button>` : ''}
+        <button class="small" data-act="copy-record" data-id="${esc(rec.fileId)}">📋 요약 복사</button>
+        <button class="small" data-act="share-record" data-id="${esc(rec.fileId)}">📤 공유</button>
+        ${rec.durationMs > 0 ? `<button class="small" data-act="open-external" data-id="${esc(rec.fileId)}">🎙️ 원본 앱으로 열기</button>` : ''}
+      </div>
+      <div class="actions">
+        ${(rec.transcriptCount || 0) > 0 ? `<button class="small" data-act="reanalyze-transcript" data-id="${esc(rec.fileId)}">🤖 ${esc(prov.label)}로 대본 재분석</button>` : ''}
+        ${btnArmed(key, '🗑️ 목록에서 삭제', '정말 삭제?', 'danger', `data-act="delete-record" data-id="${esc(rec.fileId)}" data-name="${esc(rec.displayName)}"`)}
+      </div>
+      ${docsHtml}
+      <div class="sectionTitle">✅ 업무·일정 <span class="count">${(rec.tasks || []).length}건</span></div>
+      ${tasksHtml || '<div class="empty">추출된 업무가 없습니다.</div>'}
+      <div class="sectionTitle">⭐ 체크한 항목 <span class="count">${(rec.voiceChecksVisible || []).length}개</span></div>
+      ${checksHtml || '<div class="empty">대본 줄에서 ☑ · ☆1 · ☆2를 눌러 담으세요.</div>'}
+      <div class="sectionTitle">📋 전체 대본 <span class="count">${trans.length}줄${q ? ' · 검색 ' + hitCount + '줄' : ''}</span></div>
+      <div class="searchbox"><input id="detailSearchInput" data-input="detailSearch" placeholder="대본에서 찾기 (예: 갤린더)" value="${esc(ui.detailSearch)}" autocomplete="off">
+        ${q ? `<button data-act="clear-detail-search">✕</button>` : ''}</div>
+      <div>${transHtml}</div>
+    </div></div>`;
+  }
+  root.innerHTML = html;
+  if (ui.detailId && ui.detailSearch && !ui._detailScrolled) {
+    ui._detailScrolled = true;
+    const first = root.querySelector('.tline.hit');
+    if (first) first.scrollIntoView({block: 'center'});
+  }
+  if (!ui.detailId) ui._detailScrolled = false;
+}
+
+function closeDetail() {
+  ui.detailId = null; ui.detailRecord = null; ui.detailDocs = []; ui.detailSearch = '';
+  renderModal();
+}
+function openDetail(fileId) {
+  const res = call('getRecord', fileId);
+  if (!res || !res.ok) { showToast((res && res.error) || '상세를 불러오지 못했습니다.', true); return; }
+  ui.detailId = fileId;
+  ui.detailRecord = res.record;
+  ui.detailDocs = res.relatedDocs || [];
+  ui.detailSearch = '';
+  renderModal();
+}
+function reloadDetail(scroll) {
+  if (!ui.detailId) return;
+  const res = call('getRecord', ui.detailId);
+  if (res && res.ok) {
+    ui.detailRecord = res.record;
+    ui.detailDocs = res.relatedDocs || [];
+    renderModal();
+  } else {
+    closeDetail();
+  }
+}
+
+// ───────────────────────── 입력 · 변경 이벤트 ─────────────────────────
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (!el.dataset) return;
+  const key = el.dataset.input;
+  if (!key) return;
+  ui.draft[key] = el.value;
+  if (key === 'search') {
+    ui.search = el.value.trim();
+    ui._searchFocus = true;
+    clearTimeout(ui._searchTimer);
+    ui._searchTimer = setTimeout(() => {
+      const res = call('search', ui.search);
+      ui.searchRes = res;
+      const area = $('#searchArea');
+      if (area) area.innerHTML = renderSearchResults();
+    }, 120);
+  } else if (key === 'detailSearch') {
+    ui.detailSearch = el.value;
+    clearTimeout(ui._detailTimer);
+    ui._detailTimer = setTimeout(() => { renderModal(); const esc_ = document.getElementById('detailSearchInput'); if (esc_) { esc_.focus(); const v = esc_.value; try { esc_.setSelectionRange(v.length, v.length); } catch (e) {} } }, 140);
+  }
+});
+
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  if (!el.dataset) return;
+  const change = el.dataset.change;
+  if (!change) return;
+  if (change === 'setAuto') { act('setAuto', el.checked); return; }
+  if (change === 'setReminder') { act('setReminder', el.checked); return; }
+  if (change === 'setReschedulePolicy') { act('setReschedulePolicy', el.value); return; }
+  if (change === 'selectCalendar') { act('selectCalendar', Number(el.value)); return; }
+  if (change === 'setAutoBackup') { act('setAutoBackup', el.checked); return; }
+  if (change === 'setAdsRemovedPreview') { act('setAdsRemovedPreview', el.checked); return; }
+  if (change === 'setProPreview') { act('setProPreview', el.checked); return; }
+  if (change === 'setFeature') { act('setFeature', el.dataset.key, el.checked); return; }
+});
+
+// ───────────────────────── 클릭 동작 ─────────────────────────
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  // input 안의 버튼(예: 접힘) 이벤트가 겹치지 않게
+  const actName = el.dataset.act;
+  const id = el.dataset.id || '';
+  const name = el.dataset.name || '';
+
+  if (actName === 'tab') { ui.tab = el.dataset.tab; ui.draft = {}; ui.search = ''; ui.searchRes = null; window.scrollTo(0, 0); renderAll(); return; }
+  if (actName === 'refresh') { refresh(); showToast('새로고침했습니다.'); return; }
+  if (actName === 'undo') {
+    act('undo'); ui.undo = null; renderUndo(); showToast('방금 처리한 일을 되돌렸습니다.'); setTimeout(refresh, 300); return;
+  }
+  if (actName === 'summary-go') {
+    const to = el.dataset.to;
+    if (to === 'done') { ui.tab = 'schedule'; ui.schedSeg = 'registered'; }
+    else if (to === 'today') { ui.tab = 'home'; ui.homeSeg = 'today'; }
+    else { ui.tab = 'home'; ui.homeSeg = 'queue'; }
+    renderAll(); return;
+  }
+  if (actName === 'home-seg') { ui.homeSeg = el.dataset.seg; renderAll(); return; }
+  if (actName === 'sched-seg') { ui.schedSeg = el.dataset.seg; renderAll(); return; }
+  if (actName === 'clear-search') { ui.search = ''; ui.searchRes = null; ui.draft.search = ''; renderAll(); return; }
+  if (actName === 'clear-detail-search') { ui.detailSearch = ''; renderModal(); return; }
+
+  // 일정·업무
+  if (actName === 'register') { act('registerReview', id, Number(el.dataset.index)); return; }
+  if (actName === 'open-register-modal') {
+    const x = taskByKey(id + '#' + el.dataset.index);
+    const t = x ? x.task : null;
+    const d = new Date(); const pad = n => String(n).padStart(2, '0');
+    const defDate = (t && t.date) || `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const defTime = (t && t.time) || `${pad(Math.min(23, d.getHours() + 1))}:00`;
+    ui.modal = 'register'; ui.modalData = {fileId: id, index: Number(el.dataset.index), title: t ? t.title : '', quote: t ? t.triggerQuote : '', date: defDate, time: defTime};
+    renderModal(); return;
+  }
+  if (actName === 'open-add-schedule') {
+    const rec = (ui.snap.records || []).find(r => r.fileId === id);
+    const d = new Date(); const pad = n => String(n).padStart(2, '0');
+    ui.modal = 'add-schedule'; ui.modalData = {fileId: id, title: (rec && (rec.counterpartText || rec.displayName)) || '일정', date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: '10:00'};
+    renderModal(); return;
+  }
+  if (actName === 'submit-register-modal') {
+    const date = ($('#regDate') || {}).value || ''; const time = ($('#regTime') || {}).value || '';
+    if (!date || !time) { showToast('날짜와 시간을 모두 골라 주세요.', true); return; }
+    if (ui.modal === 'register') act('registerReviewAt', ui.modalData.fileId, ui.modalData.index, date, time);
+    else act('addSchedule', ui.modalData.fileId, ($('#addSchedTitle') || {}).value || '일정', date, time);
+    ui.modal = null; ui.modalData = null; renderModal(); return;
+  }
+  if (actName === 'dismiss') { armOrRun(id + '#' + el.dataset.index + ':done', () => act('dismissReview', id, Number(el.dataset.index))); return; }
+  if (actName === 'toggle-calendar') { armOrRun(id + '#' + el.dataset.index + ':unreg', () => act('toggleCalendar', id, Number(el.dataset.index), el.dataset.checked === '1')); return; }
+  if (actName === 'resolve-reschedule') {
+    const rememberEl = document.getElementById(el.dataset.rememberId);
+    const remember = rememberEl ? rememberEl.checked : false;
+    const replace = el.dataset.replace === '1';
+    armOrRun(id + '#' + el.dataset.index + ':resch-' + (replace ? 'replace' : 'keep'), () => act('resolveReschedule', id, Number(el.dataset.index), replace, remember));
+    return;
+  }
+  if (actName === 'open-calendar') { act('openInCalendar', id, Number(el.dataset.index)); return; }
+  if (actName === 'copy-record' || actName === 'copy-work') {
+    if (actName === 'copy-record') { const r = ui.detailRecord || (ui.snap.records || []).find(x => x.fileId === id); if (r) { const txt = `${r.counterpartText || r.displayName} (${r.recordedLabel || r.callDate})\n${r.summary || ''}\n${(r.tasks || []).map(t => '- ' + t.title + ' ' + (t.dateLabel || '')).join('\n')}`; act('copyText', txt, '통화 맥락'); } }
+    else { const o = (ui.snap.state || {}).workOutput; if (o) act('copyText', o.text, o.title || '보고서'); }
+    return;
+  }
+  if (actName === 'share-record' || actName === 'share-work') {
+    if (actName === 'share-record') { const r = ui.detailRecord || (ui.snap.records || []).find(x => x.fileId === id); if (r) act('shareText', `${r.counterpartText || r.displayName}\n${r.summary || ''}`, '통화 맥락 요약'); }
+    else { const o = (ui.snap.state || {}).workOutput; if (o) act('shareText', o.text, o.title || '기간 보고서'); }
+    return;
+  }
+  if (actName === 'delete-record') { armOrRun('rec:' + id + ':del', () => act('deleteRecording', id, name)); return; }
+  if (actName === 'retry') { act('retryFailures', id); return; }
+  if (actName === 'detail') { openDetail(id); return; }
+  if (actName === 'close-detail') { closeDetail(); return; }
+  if (actName === 'close-modal') { ui.modal = null; ui.modalData = null; renderModal(); return; }
+  if (actName === 'reanalyze-transcript') { act('analyzeRecordTranscriptWithAi', id); return; }
+
+  // 재생·전화·문자
+  if (actName === 'play') { act('play', id, Number(el.dataset.sec || 0)); return; }
+  if (actName === 'open-external') { act('openRecordingExternally', id); return; }
+  if (actName === 'dial') { act('dial', el.dataset.phone); return; }
+  if (actName === 'sms') { act('smsConfirm', id); return; }
+
+  // 음성 체크
+  if (actName === 'vc-toggle') { act('toggleVoiceCheck', id, el.dataset.cand); return; }
+  if (actName === 'vc-star') { act('assignVoiceStar', id, el.dataset.cand, Number(el.dataset.star)); return; }
+  if (actName === 'toggle-checked') { act('toggleVoiceCheckChecked', id, el.dataset.checkId); return; }
+  if (actName === 'remove-check') { armOrRun('rmchk:' + id + ':' + el.dataset.checkId, () => act('removeVoiceCheck', id, el.dataset.checkId)); return; }
+
+  // 녹음 탭
+  if (actName === 'pick-audio') { act('pickAudioFile'); showToast('파일 선택기에서 녹음을 고르세요.'); return; }
+  if (actName === 'pick-work-folder') { act('pickWorkFolder'); showToast('업무 폴더를 골라 주세요.'); return; }
+  if (actName === 'request-permissions') { act('requestPermissions'); return; }
+  if (actName === 'open-voice-app') { act('openVoiceRecorderApp'); return; }
+  if (actName === 'refresh-recordings') { act('refreshRecordings'); return; }
+  if (actName === 'sample-demo') { act('startSampleDemo'); return; }
+  if (actName === 'analyze') { act('analyzeRecording', id, false); showToast('AI 분석을 시작했습니다.', false); return; }
+  if (actName === 'analyze-shared-ai') { act('analyzeSharedTextWithAi', id); showToast('텍스트를 AI로 분석합니다.', false); return; }
+  if (actName === 'extract-text') { if (id) act('extractScheduleFromSavedText', id); else { act('setSharedText', ui.draft.sharedText || '', ui.draft.sharedFileName || ''); setTimeout(() => act('extractScheduleFromText'), 150); } return; }
+  if (actName === 'delete-shared-text') { armOrRun('txt:' + id + ':del', () => act('deleteSharedText', id)); return; }
+  if (actName === 'toggle-shared-text') { ui.openTextId = ui.openTextId === id ? null : id; renderView(); return; }
+  if (actName === 'analyze-pasted-ai') {
+    act('setSharedText', ui.draft.sharedText || '', ui.draft.sharedFileName || '');
+    setTimeout(() => act('analyzePastedTextWithAi'), 150); return;
+  }
+  if (actName === 'clear-pasted') { ui.draft.sharedText = ''; ui.draft.sharedFileName = ''; act('setSharedText', '', ''); renderAll(); return; }
+  if (actName === 'restore-removed') { act('restoreRemoved', id); return; }
+
+  // 보고서
+  if (actName === 'refresh-work-docs') { act('refreshWorkDocs'); return; }
+  if (actName === 'work-preset') { ui.workPreset = el.dataset.key; renderView(); return; }
+  if (actName === 'gen-work') {
+    const start = ui.workPreset === 'custom' ? (($('#workStart') || {}).value || ui.workStart) : '';
+    const end = ui.workPreset === 'custom' ? (($('#workEnd') || {}).value || ui.workEnd) : '';
+    act('generateWork', el.dataset.kind, ui.workPreset, start, end, '', '');
+    showToast(el.dataset.kind === 'draft' ? '업무 초안을 만드는 중…' : '기간 보고서를 만드는 중…');
+    return;
+  }
+  if (actName === 'draft-for-doc') {
+    const rec = (ui.snap.records || []).find(r => r.fileId === id);
+    const day = rec ? (rec.callDate || '') : '';
+    act('generateWork', 'draft', 'custom', day, day, id, el.dataset.doc); return;
+  }
+
+  // 설정
+  if (actName === 'select-provider') {
+    if (el.dataset.id) act('selectAiProvider', el.dataset.id);
+    return;
+  }
+  if (actName === 'save-key') {
+    const p = el.dataset.id; const val = (document.getElementById('key_' + p) || {}).value || '';
+    if (!val.trim()) { showToast('API 키를 입력해 주세요.', true); return; }
+    act('saveProviderKey', p, val.trim()); ui.draft['key_' + p] = ''; return;
+  }
+  if (actName === 'test-key') {
+    const p = el.dataset.id; const val = (document.getElementById('key_' + p) || {}).value || '';
+    act('testProviderKey', p, val.trim()); return;
+  }
+  if (actName === 'clear-key') { armOrRun('keyclear:' + el.dataset.id, () => act('clearProviderKey', el.dataset.id)); return; }
+  if (actName === 'toggle-preset') {
+    if (el.dataset.on === '1') act('removeKeyword', el.dataset.word); else act('addKeyword', el.dataset.word);
+    return;
+  }
+  if (actName === 'remove-keyword') { act('removeKeyword', el.dataset.word); return; }
+  if (actName === 'add-keyword') {
+    const val = (($('#kwInput') || {}).value || ui.draft.kwInput || '').trim();
+    if (!val) { showToast('추가할 단어를 입력하세요.', true); return; }
+    act('addKeyword', val); ui.draft.kwInput = ''; return;
+  }
+  if (actName === 'restore-keywords') { act('restoreDefaultKeywords'); return; }
+  if (actName === 'backup-now') { act('backupNow'); return; }
+  if (actName === 'copy-backup') { act('copyBackup'); return; }
+  if (actName === 'restore-clipboard') { act('restoreFromClipboard'); return; }
+  if (actName === 'restore-file') { act('restoreFromBackupFile'); return; }
+  if (actName === 'widget-pin') { act('requestWidgetPin'); return; }
+  if (actName === 'test-ad') { act('showTestInterstitial'); return; }
+  if (actName === 'ad-close') { act('dismissAd', Number(el.dataset.id)); return; }
+  if (actName === 'ad-cta') { act('dismissAd', Number(el.dataset.id)); ui.tab = 'settings'; renderAll(); return; }
+  if (actName === 'kwlimit-close') { act('dismissKeywordLimit'); return; }
+  if (actName === 'kwlimit-plans') { act('dismissKeywordLimit'); ui.tab = 'settings'; renderAll(); return; }
+  if (actName === 'reset-all') { armOrRun('reset-all', () => act('resetAllRecords')); return; }
+});
+
+// ───────────────────────── 네이티브 → 웹 갱신 훅 ─────────────────────────
+let nativeUpdateTimer = null;
+window.onNativeUpdate = function () {
+  clearTimeout(nativeUpdateTimer);
+  nativeUpdateTimer = setTimeout(() => {
+    refresh();
+    if (ui.tab === 'home' && ui.search) {
+      const res = call('search', ui.search);
+      ui.searchRes = res;
+      const area = $('#searchArea');
+      if (area) area.innerHTML = renderSearchResults();
+    }
+  }, 60);
+};
+window.onBackPressed = function () {
+  if (ui.modal) { ui.modal = null; ui.modalData = null; renderModal(); return true; }
+  if (ui.detailId) { closeDetail(); return true; }
+  if (ui.tab !== 'home') { ui.tab = 'home'; renderAll(); return true; }
+  return false;
+};
+
+/* =====================================================================
+   Mock 브리지 — 브라우저 미리보기 & Playwright 검증용 (앱에서는 쓰지 않음)
+   ===================================================================== */
+(function initMock() {
+  if (NATIVE) return;
+  const now = Date.now();
+  const isoToday = (() => { const d = new Date(); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; })();
+  const ymd = (offset) => { const d = new Date(now + offset * 86400000); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  const transcript1 = [
+    ['나', 0, '여보세요, 홍길동입니다.'], ['상대방', 3, '아 네 안녕하세요, 내일 미팅 건으로 연락드렸어요.'],
+    ['나', 12, '화요일에 캘린더 초대 보내줄게요. 전기료 정산은 다음 주에 하죠.'], ['상대방', 20, '네 알겠습니다. 시간은 몇 시가 좋으세요?'],
+    ['나', 26, '오후 세 시면 좋겠어요.'], ['상대방', 31, '본사 3층에서 뵙는 걸로 하죠.'], ['나', 36, '네 그렇게 해요.'],
+    ['상대방', 41, '참석은 세 분 정도 오십니다.'], ['나', 46, '알겠습니다. 자료는 제가 준비할게요.'],
+    ['상대방', 52, '감사합니다. 그럼 내일 3시에 뵙겠습니다.'], ['나', 58, '내일 3시에 본사 3층에서 봬요. 확인 문자도 보내드릴게요.'],
+    ['상대방', 66, '네 감사합니다. 좋은 하루 보내세요.'], ['나', 72, '네 감사합니다.'], ['상대방', 75, '전기료 정산은 다음 주에 하죠.'], ['나', 82, '네 그렇게 하죠.'],
+    ['상대방', 90, '예약자 번호는 010-1234-5678입니다.'], ['나', 96, '네 확인했습니다.'],
+    ['상대방', 103, '아기의자 하나 필요합니다.'], ['나', 110, '네 준비해 두겠습니다.'],
+    ['상대방', 118, '그럼 내일 뵙겠습니다.'], ['나', 124, '네 수고하세요.'], ['상대방', 130, '감사합니다.']
+  ].map(([sp, t, txt]) => ({speaker: sp, isMe: sp !== '상대방', timestampSec: t, clock: mmss(t), text: txt}));
+
+  const mkTask = (o) => Object.assign({
+    index: 0, key: '', title: '', triggerQuote: '', timestampSec: 0, timeLabel: '0:00', taskDate: null, taskTime: null,
+    date: null, time: null, dateLabel: '일시 미정', location: null, assignee: '나', deadlineStatus: '모호함', attendeeCount: null,
+    attendeeText: '', status: 'NEEDS_REVIEW', note: null, finalDate: null, finalTime: null, calendarEventId: 0,
+    isCalendarTarget: false, startMillis: 0, badge: '모호', canRegisterDirectly: false, needsConfirm: false,
+    registerDate: '', registerTime: '', buttonLabel: '일시 지정해 등록', hasPlace: false, isLatestCall: false, latestCallAtMs: 0, reschedule: null
+  }, o);
+
+  const records = [
+    {
+      fileId: 'f1', displayName: '통화 홍길동_251219_090000.m4a', callDate: isoToday, durationMs: 185000, durationLabel: '3분 5초',
+      processedAtMs: now - 3600000, callAtMs: now - 4000000, recordedAtMs: now - 4000000, recordedLabel: '12월 19일 (토) 09:00',
+      auto: true, done: true, attempts: 0, error: null, demo: false, summary: '내일 3시 미팅과 전기료 정산, 캘린더 초대를 논의했습니다.',
+      counterpart: '홍길동', counterpartText: '홍길동', category: '일정', categoryLabel: '📅 일정', partySize: '3명', pickupOrPlace: '본사 3층',
+      callerPhone: '010-1234-5678', specialNote: '아기의자 필요', phone: '010-1234-5678',
+      briefParts: ['15:00', '3명', '본사 3층', '📞 010-1234-5678'], briefLine: '15:00 · 3명 · 본사 3층 · 📞 010-1234-5678',
+      smsText: '오늘 15:00 3명 예약 확인차 연락드립니다.', hasBrief: true, sourceLabel: '자동 분석', transcriptCount: transcript1.length,
+      checkedCount: 1, registeredCount: 1, reviewCount: 1, playable: true, inRemoved: false,
+      tasks: [
+        mkTask({index: 0, key: 'f1#0', title: '미팅', triggerQuote: '내일 3시에 본사 3층에서 봬요. 확인 문자도 보내드릴게요.', timestampSec: 58, timeLabel: '0:58',
+          taskDate: '2026-12-20', taskTime: '15:00', date: '2026-12-20', time: '15:00', dateLabel: '12월 20일 (일) 15:00', location: '본사 3층',
+          attendeeCount: 3, attendeeText: '3명', deadlineStatus: '확정', isCalendarTarget: true, badge: '확정', canRegisterDirectly: true,
+          registerDate: '2026-12-20', registerTime: '15:00', buttonLabel: '캘린더 등록', hasPlace: true, note: '날짜·시간이 분명해 1탭으로 등록할 수 있습니다.'}),
+        mkTask({index: 1, key: 'f1#1', title: '전기료 정산 방식 확인', triggerQuote: '전기료 정산 확인해봐', timestampSec: 12, timeLabel: '0:12',
+          status: 'REGISTERED', badge: '등록됨', date: isoToday, time: '18:00', dateLabel: '오늘 18:00', finalDate: isoToday, finalTime: '18:00', calendarEventId: 9001, note: '캘린더에 자동 등록했습니다.'})
+      ],
+      voiceChecks: [{id: 'seg_12', kind: 'segment', timestampSec: 12, clock: '00:12', text: '전기료 정산은 다음 주에 하죠', title: '전기료 정산', star: 1, checked: true, viaVoice: false, createdAtMs: now}],
+      transcript: transcript1
+    },
+    {
+      fileId: 'f2', displayName: '통화 김사장_251218_143000.m4a', callDate: ymd(-1), durationMs: 96000, durationLabel: '1분 36초',
+      processedAtMs: now - 90000000, callAtMs: now - 90060000, recordedAtMs: now - 90060000, recordedLabel: '12월 18일 (금) 14:30',
+      auto: true, done: true, attempts: 0, error: null, demo: false, summary: '견적서를 금요일까지 보내 달라는 업무 지시였습니다.',
+      counterpart: '김사장', counterpartText: '김사장', category: '일반업무', categoryLabel: '📞 일반 통화', partySize: '', pickupOrPlace: '',
+      callerPhone: '', specialNote: '', phone: '', briefParts: [], briefLine: '', smsText: '오늘 예약 확인차 연락드립니다.', hasBrief: false,
+      sourceLabel: '자동 분석', transcriptCount: 4, checkedCount: 0, registeredCount: 0, reviewCount: 1, playable: true, inRemoved: false,
+      tasks: [
+        mkTask({index: 0, key: 'f2#0', title: '견적서 보내기', triggerQuote: '견적서 금요일까지 보내주세요', timestampSec: 30, timeLabel: '0:30', status: 'NEEDS_REVIEW', badge: '모호',
+          note: '날짜는 있지만 시각이 없어 확인이 필요합니다.'})
+      ],
+      voiceChecks: [],
+      transcript: [
+        {speaker: '나', isMe: true, timestampSec: 0, clock: '00:00', text: '여보세요 김사장님.'},
+        {speaker: '상대방', isMe: false, timestampSec: 8, clock: '00:08', text: '네 견적서 부탁드립니다.'},
+        {speaker: '상대방', isMe: false, timestampSec: 30, clock: '00:30', text: '견적서 금요일까지 보내주세요.'},
+        {speaker: '나', isMe: true, timestampSec: 40, clock: '00:40', text: '네 알겠습니다.'}
+      ]
+    },
+    {
+      fileId: 'txt_seed_1', displayName: '음성 2026-12-18 (공유 텍스트)', callDate: ymd(-1), durationMs: 0, durationLabel: '-',
+      processedAtMs: now - 80000000, callAtMs: now - 80000000, recordedAtMs: now - 80000000, recordedLabel: '12월 18일 (금) 11:00',
+      auto: false, done: true, attempts: 0, error: null, demo: false, summary: '삼성 음성녹음 대본에서 기기 STT 텍스트를 저장했습니다.',
+      counterpart: null, counterpartText: '상대 미상', category: '일반업무', categoryLabel: '📞 일반 통화', partySize: '', pickupOrPlace: '',
+      callerPhone: '', specialNote: '', phone: '', briefParts: [], briefLine: '', smsText: '오늘 예약 확인차 연락드립니다.', hasBrief: false,
+      sourceLabel: '직접 분석', transcriptCount: 3, checkedCount: 0, registeredCount: 0, reviewCount: 0, playable: false, inRemoved: false,
+      tasks: [], voiceChecks: [],
+      transcript: [
+        {speaker: '나', isMe: true, timestampSec: 0, clock: '00:00', text: '삼성 음성 녹음 대본입니다.'},
+        {speaker: '나', isMe: true, timestampSec: 1, clock: '00:01', text: '12월 20일 오후 3시에 미팅 잡기로 했어요.'},
+        {speaker: '나', isMe: true, timestampSec: 2, clock: '00:02', text: '캘린더 초대는 내가 보낼게요.'}
+      ]
+    }
+  ];
+  const sharedTexts = [
+    {id: 'txt_seed_1', title: '음성 2026-12-18', titleText: '음성 2026-12-18', text: '삼성 음성 녹음 대본입니다.\n12월 20일 오후 3시에 미팅 잡기로 했어요.\n캘린더 초대는 내가 보낼게요.', preview: '삼성 음성 녹음 대본입니다. 12월 20일 오후 3시에 미팅 잡기로 했어요. 캘린더 초대는 내가 보낼게요.', lineCount: 3, savedAtMs: now - 80000000, sourceName: 'voice_251218.txt'}
+  ];
+  const recordings = [
+    {fileId: 'f1', displayName: '통화 홍길동_251219_090000.m4a', durationMs: 185000, durationLabel: '3분 5초', callDate: isoToday, recordedAtText: isoToday + ' (토) 09:00', category: '통화녹음', analysing: false, analyzed: true, failed: false, error: null},
+    {fileId: 'f3', displayName: '통화 박대리_251219_083000.m4a', durationMs: 42000, durationLabel: '42초', callDate: isoToday, recordedAtText: isoToday + ' (토) 08:30', category: '통화녹음', analysing: false, analyzed: false, failed: false, error: null}
+  ];
+  const providers = [
+    {id: 'gemini', label: 'Gemini', summary: '오디오(.m4a) 직접 분석 · 전체 대본 · 일정/예약 4요소 · 선제 자료 추천', note: 'Gemini가 오디오를 직접 듣고 전체 대화 대본(화자 구분 + [MM:SS])과 일정·예약 4요소를 한 번에 뽑습니다.', keyHint: 'Google AI Studio에서 무료 발급 (AIza…)', audioSupported: true, hasKey: true, maskedKey: '●●●●1234', selected: true},
+    {id: 'openai', label: 'OpenAI', summary: 'Whisper로 전체 전사 → GPT로 일정·예약 분석', note: 'Whisper(whisper-1)로 녹음 전체를 전사한 뒤 GPT가 일정·예약·전체 대본을 정리합니다.', keyHint: 'platform.openai.com API 키 (sk-…)', audioSupported: true, hasKey: false, maskedKey: '없음', selected: false},
+    {id: 'claude', label: 'Claude', summary: '기기 STT/공유 텍스트·전사한 대본 기반 분석 (오디오 직접 입력은 지원하지 않음)', note: 'Claude는 오디오 파일을 직접 들을 수 없습니다. 삼성 음성녹음의 공유 텍스트나 변환된 텍스트를 저장해 AI로 분석을 누르세요.', keyHint: 'console.anthropic.com API 키 (sk-ant-…)', audioSupported: false, hasKey: false, maskedKey: '없음', selected: false}
+  ];
+  const M = {
+    undo: null, removed: [], memos: [], changeLog: [],
+    workDocs: [{name: '견적서_초안.txt', path: '', modifiedMs: now - 10000000, modifiedLabel: '12월 18일', preview: '전기료 정산 견적 금액: 120,000원 / 미팅 자료 포함', chars: 42, truncated: false}],
+    kw: {defaults: ['일정','확인','미팅','확인해봐','확인해주세요','시간은','부탁드려요','보내주세요'], customs: ['견적 미팅'], preset: ['일정','확인','미팅','확인해봐','확인해주세요','시간은','부탁드려요','보내주세요'], defaultCount: 8, customCount: 1, presetCount: 8},
+    workOutput: null,
+    state: {
+      apiKey: 'AIzaSy-mock-key-1234', apiKeyMasked: '●●●●1234', openAiKeyMasked: '없음', claudeKeyMasked: '없음', aiProvider: 'gemini',
+      autoEnabled: true, reminderEnabled: true, reschedulePolicy: 'ask', selectedCalendarId: 1, calendarName: '김동호 구글 · atmglpglp@gmail.com',
+      selectedRecordingId: 'f1', analysingId: '', busy: false, sharedText: '', sourceFileName: '',
+      usageThisMonth: 3, lastScanLabel: '12월 19일 (토) 08:45', installedAtLabel: '12월 8일 (월) 16:00',
+      permissionsGranted: true, missingPermissions: [], adsRemovedPreview: false, proPreview: false, showAds: true, pendingAd: null,
+      keywordLimitHit: false, undo: null, workFolderUri: 'content://mock', workFolderName: '업무 폴더', workGenerating: false, workOutput: null,
+      featureOneTouchRegister: true, featureFuzzyMatch: true, featureVoiceCheck: true, featureRelatedDocs: true, featureWorkReports: true,
+      featureWidgetQuick: true, featureOverlapAlert: true, keyRepairNote: '', autoBackup: true, lastBackupAtMs: now - 600000,
+      lastBackupLabel: '12월 19일 (토) 08:30', backupPlace: 'Download/CallContext/callcontext_key_backup.dat',
+      planTitle: '무료 · 내 키로 무제한', keywordLimitLabel: '3개', keywordLimit: 3, message: null, keyTest: null,
+      reschedulePolicies: [{key: 'ask', label: '항상 물어보기', description: '등록할 때 기존 일정을 삭제할지 팝업으로 물어봅니다. (기본값)'}, {key: 'auto_replace', label: '자동으로 기존 일정 삭제(교체)', description: '앞으로도 조율이 감지되면 기존 일정을 지우고 새 일정으로 바꿉니다.'}, {key: 'keep_both', label: '둘 다 유지', description: '기존 일정은 그대로 두고 새 일정을 하나 더 넣습니다.'}],
+      keyStorageLabel: 'AES-256 암호화 저장 (Android Keystore)'
+    },
+    calendars: [{id: 1, label: '김동호 구글 · atmglpglp@gmail.com', isGoogle: true, isPrimary: true}],
+    plans: [{tier: 'FREE', title: '무료', price: '₩0', period: '평생', description: '샘플로 체험하고, 내 Gemini API 키를 넣으면 무제한으로 씁니다.', features: ['샘플 통화 1분 체험', '내 API 키로 무제한 분석 (BYOK)', '맞춤 단어 3개']}, {tier: 'AD_FREE', title: '광고 제거 패스', price: '₩2,900', period: '1회 결제', description: '광고만 없앱니다.', features: ['광고 완전 제거', '맞춤 단어 15개'], highlighted: true, badge: '인기'}, {tier: 'PRO', title: 'Pro 구독', price: '₩6,900', period: '월', description: '키 설정 없이 바로 쓰고 아침에 할 일을 받습니다.', features: ['API 키 없이 바로 분석', '맞춤 단어 무제한'], badge: '출시 예정'}],
+    filterGuide: {includedFolders: ['Recordings/Call — 삼성 통화녹음', 'Recordings/Voice Recorder — 삼성 음성녹음'], excludedFolders: ['Music', 'Notifications', 'Alarms'], scanRules: ['길이 0인 파일 제외'], extractionRules: [{title: '지시·요청', detail: '보내주세요, 확인해 주세요'}, {title: '핵심 요약 + 전체 대본', detail: '[MM:SS] 초 단위 타임스탬프가 붙은 전체 대화 대본을 받아 적습니다'}], ignoredRules: ['인사·잡담'], vaguePolicy: ['확인해보겠습니다 → 모호함'], promptKeywordLimit: 50}
+  };
+
+  function msg(text, isError) { M.state.message = {id: now + Math.random(), text: text, isError: !!isError}; }
+  function publicRecord(r) { const c = JSON.parse(JSON.stringify(r)); delete c.transcript; return c; }
+  function build() {
+    const recs = records.slice();
+    const entries = [];
+    recs.forEach(r => (r.tasks || []).forEach(t => entries.push({rec: r, t})));
+    const waiting = entries.filter(e => e.t.status === 'NEEDS_REVIEW').sort((a, b) => (b.t.reschedule ? 1 : 0) - (a.t.reschedule ? 1 : 0) || (b.rec.processedAtMs - a.rec.processedAtMs));
+    const done = entries.filter(e => e.t.status === 'REGISTERED' || e.t.status === 'DISMISSED');
+    const allChecks = [], s1 = [], s2 = [];
+    recs.forEach(r => (r.voiceChecks || []).forEach(c => { if (c.checked) { const x = {fileId: r.fileId, recordTitle: r.counterpartText || r.displayName, displayName: r.displayName, playable: r.durationMs > 0, ...c}; allChecks.push(x); if (c.star === 1) s1.push(x); if (c.star === 2) s2.push(x); } }));
+    const todayKeys = entries.filter(e => e.t.status === 'REGISTERED' && e.t.date === isoToday).map(e => e.t.key);
+    const upcomingKeys = entries.filter(e => e.t.status === 'REGISTERED' && e.t.startMillis >= now - 7200000).map(e => e.t.key);
+    return {
+      ok: true, now, today: {iso: isoToday, label: '12월 19일 (토)'},
+      bridge: {version: 1, webUiVersion: WEB_UI_VERSION, appVersion: '14.0', appCode: 16, appLabel: '14.0 (mock)', webUrl: 'https://glpglp-star.github.io/CallContext/', remoteLoaded: false, usingFallback: false, lastError: ''},
+      state: Object.assign({}, M.state, {
+        undo: (M.undo && Date.now() - M.undo.startedAtMs < 3000) ? Object.assign({}, M.undo, {remainingMs: 3000 - (Date.now() - M.undo.startedAtMs), barText: M.undo.label + ' · 방금 처리 취소'}) : null,
+        workOutput: M.workOutput, pendingAd: M.state.pendingAd, keyTest: M.state.keyTest
+      }),
+      calendars: M.calendars, selectedCalendarId: M.state.selectedCalendarId, providers: providers.map(p => Object.assign({}, p, {selected: p.id === M.state.aiProvider})),
+      records: recs.map(publicRecord), removed: M.removed, sharedTexts: sharedTexts,
+      home: {pending: waiting.length, today: todayKeys.length, done: done.length,
+        waiting: waiting.map((e, i) => ({order: i + 1, orderLabel: '순번 ' + (i + 1), key: e.t.key, fileId: e.rec.fileId, index: e.t.index})),
+        todayKeys, doneKeys: done.map(e => e.t.key), upcoming: upcomingKeys.map(k => ({key: k})), reviewKeys: waiting.map(e => e.t.key), dismissedKeys: entries.filter(e => e.t.status === 'DISMISSED').map(e => e.t.key)},
+      checks: {all: allChecks, star1: s1, star2: s2}, recordings, memos: M.memos, doneTaskKeys: [], changeLog: M.changeLog,
+      keywords: M.kw, workDocs: M.workDocs, overlap: [], plans: M.plans, filterGuide: M.filterGuide
+    };
+  }
+  function findRec(id) { return records.find(r => r.fileId === id); }
+  const ok = (extra) => JSON.stringify(Object.assign({ok: true}, extra || {}));
+  window.__mock = M;
+
+  MOCK = {
+    getState() { return JSON.stringify(build()); },
+    getRecord(fileId) {
+      const r = findRec(fileId);
+      if (!r) return JSON.stringify({ok: false, error: '기록을 찾을 수 없습니다.'});
+      const vis = (r.voiceChecks || []).filter(c => c.checked).map(c => Object.assign({fileId: r.fileId, recordTitle: r.counterpartText || r.displayName, playable: r.durationMs > 0}, c));
+      return ok({record: Object.assign({}, r, {voiceChecksVisible: vis, transcript: r.transcript || []}), relatedDocs: r.fileId === 'f1' ? [{name: '견적서_초안.txt', percent: 72, matchedTerms: ['전기료'], preview: '전기료 정산 견적 금액: 120,000원'}] : []});
+    },
+    search(query) {
+      const q = fold(query);
+      const hits = [], textHits = [], recordIds = [];
+      if (!q) return ok({query, hits, textHits, recordIds});
+      records.forEach(r => {
+        let hitInRecord = false;
+        (r.transcript || []).forEach(line => {
+          if (fold(line.text).includes(q)) { hitInRecord = true; hits.push({title: r.counterpartText || r.displayName, text: line.text, timestampSec: line.timestampSec, clock: line.clock, source: '대본', score: 0.95, fileId: r.fileId, sharedTextId: '', playable: r.durationMs > 0}); }
+        });
+        (r.tasks || []).forEach(t => {
+          [t.title, t.triggerQuote].forEach(tx => { if (tx && fold(tx).includes(q)) { hitInRecord = true; hits.push({title: r.counterpartText || r.displayName, text: tx, timestampSec: t.timestampSec, clock: mmss(t.timestampSec), source: '업무', score: 0.9, fileId: r.fileId, sharedTextId: '', playable: r.durationMs > 0}); } });
+        });
+        if (r.summary && fold(r.summary).includes(q)) hits.push({title: r.counterpartText || r.displayName, text: r.summary, timestampSec: 0, clock: '00:00', source: '요약', score: 0.85, fileId: r.fileId, sharedTextId: '', playable: r.durationMs > 0});
+        if (r.displayName && fold(r.displayName).includes(q)) hitInRecord = true;
+        if (hitInRecord) recordIds.push(r.fileId);
+      });
+      sharedTexts.forEach(t => {
+        t.text.split('\n').forEach(line => { if (fold(line).includes(q)) textHits.push({title: t.titleText, text: line, timestampSec: -1, clock: '', source: '텍스트', score: 0.9, fileId: t.id, sharedTextId: t.id, playable: false}); });
+      });
+      return ok({query, hits: hits.slice(0, 12), textHits: textHits.slice(0, 6), recordIds});
+    },
+    play(fileId, sec) { msg(`🔊 ${mmss(sec)}부터 재생합니다 (미리보기에서는 소리 없음)`); return ok(); },
+    deleteRecording(fileId, displayName) {
+      const idx = records.findIndex(r => r.fileId === fileId);
+      if (idx < 0) return JSON.stringify({ok: false, error: '이미 삭제됨'});
+      const rec = records.splice(idx, 1)[0];
+      M._delRec = rec;
+      M.removed.push({fileId, displayName, removedAtMs: Date.now(), title: displayName || rec.displayName});
+      M.undo = {id: Date.now(), kind: 'DELETE_LIST', label: `'${displayName || rec.displayName}' 목록에서 삭제`, startedAtMs: Date.now(), fileId, index: -1};
+      msg(`'${displayName || rec.displayName}'을(를) 앱 목록에서 삭제했습니다. 기기 녹음 파일은 그대로 있습니다. 3초 안에 '방금 처리 취소'로 되돌릴 수 있습니다.`);
+      return ok();
+    },
+    undo() {
+      const u = M.undo; M.undo = null;
+      if (!u) return ok();
+      if (u.kind === 'DELETE_LIST') {
+        const i = M.removed.findIndex(x => x.fileId === u.fileId);
+        if (i >= 0) M.removed.splice(i, 1);
+        if (M._delRec && M._delRec.fileId === u.fileId) { records.unshift(M._delRec); M._delRec = null; }
+        msg('방금 처리한 일을 되돌렸습니다 · ' + u.label);
+      } else if (u.kind === 'DELETE_TEXT') {
+        if (M._delText) { sharedTexts.unshift(M._delText); M._delText = null; }
+        msg('방금 처리한 일을 되돌렸습니다 · ' + u.label);
+      }
+      return ok();
+    },
+    deleteSharedText(id) { const i = sharedTexts.findIndex(t => t.id === id); if (i < 0) return JSON.stringify({ok: false}); const t = sharedTexts[i]; sharedTexts.splice(i, 1); M.undo = {id: Date.now(), kind: 'DELETE_TEXT', label: `'${t.titleText}' 목록에서 삭제`, startedAtMs: Date.now(), fileId: id}; msg(`'${t.titleText}'을(를) 목록에서 삭제했습니다.`); M._delText = t; return ok(); },
+    restoreRemoved(fileId) { const i = M.removed.findIndex(x => x.fileId === fileId); if (i >= 0) { M.removed.splice(i, 1); } msg('목록에서 삭제한 녹음을 되돌렸습니다.'); return ok(); },
+    toggleVoiceCheck(fileId, candJson) { const r = findRec(fileId); const c = typeof candJson === 'string' ? JSON.parse(candJson) : candJson; if (!r) return ok(); r.voiceChecks = r.voiceChecks || []; const ex = r.voiceChecks.find(x => x.id === c.id); if (ex) ex.checked = !ex.checked; else r.voiceChecks.push(Object.assign({}, c, {checked: true, clock: mmss(c.timestampSec), star: 0, kind: 'segment'})); msg('음성 체크를 변경했습니다.'); return ok(); },
+    assignVoiceStar(fileId, candJson, star) { const r = findRec(fileId); const c = typeof candJson === 'string' ? JSON.parse(candJson) : candJson; if (!r) return ok(); r.voiceChecks = r.voiceChecks || []; const ex = r.voiceChecks.find(x => x.id === c.id); if (ex) ex.star = ex.star === star ? 0 : star; else r.voiceChecks.push(Object.assign({}, c, {checked: true, clock: mmss(c.timestampSec), star: star, kind: 'segment'})); msg(star === 1 ? '☆1에 담았습니다' : '☆2에 담았습니다'); return ok(); },
+    toggleVoiceCheckChecked(fileId, id) { const r = findRec(fileId); const c = r && (r.voiceChecks || []).find(x => x.id === id); if (c) c.checked = !c.checked; return ok(); },
+    removeVoiceCheck(fileId, id) { const r = findRec(fileId); if (r) r.voiceChecks = (r.voiceChecks || []).filter(x => x.id !== id); msg('목록에서 삭제했습니다.'); return ok(); },
+    registerReview(fileId, index) { return this.registerReviewAt(fileId, index, ...((() => { const r = findRec(fileId); const t = r && r.tasks[index]; return [t ? t.registerDate : isoToday, t ? t.registerTime : '15:00']; })())); },
+    registerReviewAt(fileId, index, date, time) { const r = findRec(fileId); const t = r && r.tasks[index]; if (!t) return JSON.stringify({ok: false}); t.status = 'REGISTERED'; t.date = date; t.time = time; t.finalDate = date; t.finalTime = time; t.dateLabel = date + ' ' + time; t.badge = '등록됨'; t.calendarEventId = 9000 + index; t.startMillis = new Date(date + 'T' + time).getTime(); msg(`캘린더에 등록했습니다. (${date} ${time})`); return ok(); },
+    dismissReview(fileId, index) { const r = findRec(fileId); const t = r && r.tasks[index]; if (t) { t.status = 'DISMISSED'; t.badge = '제외됨'; } msg('확인 완료로 표시했습니다.'); return ok(); },
+    toggleCalendar(fileId, index, checked) { const r = findRec(fileId); const t = r && r.tasks[index]; if (t) { t.status = checked ? 'REGISTERED' : 'DISMISSED'; t.badge = checked ? '등록됨' : '제외됨'; } msg(checked ? '다시 등록했습니다.' : '등록을 취소했습니다.'); return ok(); },
+    resolveReschedule(fileId, index, replace, remember) { const r = findRec(fileId); const t = r && r.tasks[index]; if (t) { t.status = 'REGISTERED'; t.reschedule = null; t.badge = '등록됨'; } msg(replace ? '기존 일정을 교체했습니다.' : '둘 다 유지했습니다.'); return ok(); },
+    addSchedule(fileId, title, date, time) { const r = findRec(fileId); if (!r) return ok(); r.tasks.push(mkTask({index: r.tasks.length, key: fileId + '#' + r.tasks.length, title, date, time, finalDate: date, finalTime: time, dateLabel: date + ' ' + time, status: 'REGISTERED', badge: '등록됨', timestampSec: 0})); msg('캘린더에 일정을 추가했습니다.'); return ok(); },
+    openInCalendar() { return ok(); }, selectCalendar(id) { M.state.selectedCalendarId = id; msg('저장할 캘린더를 바꿨습니다.'); return ok(); },
+    openRecordingExternally() { return ok(); }, dial() { return ok(); }, smsConfirm() { return ok(); }, copyText(text) { try { navigator.clipboard && navigator.clipboard.writeText(text); } catch (e) {} msg('복사했습니다.'); return ok(); }, shareText() { msg('공유 창을 엽니다.'); return ok(); },
+    pickAudioFile() { msg('파일 선택기에서 녹음을 고르세요.'); return ok(); }, pickWorkFolder() { msg('업무 폴더를 골라 주세요.'); return ok(); }, requestPermissions() { msg('권한을 요청합니다.'); return ok(); }, openVoiceRecorderApp() { return ok(); }, refreshRecordings() { return ok(); }, refresh() { return ok(); },
+    selectAiProvider(id) { M.state.aiProvider = id; msg('AI 제공자를 바꿨습니다.'); return ok(); },
+    saveProviderKey(id, key) { const p = providers.find(x => x.id === id); if (p) { p.hasKey = true; p.maskedKey = '●●●●' + key.slice(-4); } msg('API 키를 저장했습니다.'); return ok(); },
+    clearProviderKey(id) { const p = providers.find(x => x.id === id); if (p) { p.hasKey = false; p.maskedKey = '없음'; } msg('키를 지웠습니다.'); return ok(); },
+    testProviderKey(id, key) { M.state.keyTest = {testing: false, ok: true, provider: id, text: `${id} 키가 정상입니다 (미리보기).`}; return ok(); },
+    setAuto(v) { M.state.autoEnabled = v; return ok(); }, setReminder(v) { M.state.reminderEnabled = v; return ok(); }, setReschedulePolicy(k) { M.state.reschedulePolicy = k; return ok(); },
+    setFeature(k, v) { const map = {oneTouch: 'featureOneTouchRegister', fuzzy: 'featureFuzzyMatch', voiceCheck: 'featureVoiceCheck', relatedDocs: 'featureRelatedDocs', workReports: 'featureWorkReports', widgetQuick: 'featureWidgetQuick', overlapAlert: 'featureOverlapAlert'}; if (map[k]) M.state[map[k]] = v; return ok(); },
+    addKeyword(w) { if (!M.kw.customs.includes(w)) M.kw.customs.push(w); M.kw.customCount = M.kw.customs.length; msg(`'${w}' 등록 완료`); return ok(); },
+    removeKeyword(w) { if (M.kw.preset.includes(w)) M.kw.defaults = M.kw.defaults.filter(x => x !== w); else M.kw.customs = M.kw.customs.filter(x => x !== w); M.kw.defaultCount = M.kw.defaults.length; M.kw.customCount = M.kw.customs.length; return ok(); },
+    restoreDefaultKeywords() { M.kw.defaults = M.kw.preset.slice(); M.kw.defaultCount = 8; return ok(); },
+    backupNow() { M.state.lastBackupLabel = '방금'; msg('백업했습니다.'); return ok(); }, setAutoBackup(v) { M.state.autoBackup = v; return ok(); }, copyBackup() { msg('백업 문구를 복사했습니다.'); return ok(); }, restoreFromClipboard() { msg('복구했습니다.'); return ok(); }, restoreFromBackupFile() { return ok(); },
+    setAdsRemovedPreview(v) { M.state.adsRemovedPreview = v; if (v) M.state.proPreview = false; return ok(); }, setProPreview(v) { M.state.proPreview = v; if (v) M.state.adsRemovedPreview = false; return ok(); },
+    showTestInterstitial() { M.state.pendingAd = {id: 1, sponsor: 'CallContext', headline: '광고 미리 보기', body: '무료 플랜에서 분석·등록 뒤 가끔 보여 주는 전면 광고입니다.', cta: '자세히', durationSec: 12}; return ok(); },
+    dismissAd() { M.state.pendingAd = null; return ok(); }, dismissKeywordLimit() { M.state.keywordLimitHit = false; return ok(); }, requestWidgetPin() { msg('홈 화면에 위젯을 추가하세요.'); return ok(); },
+    retryFailures() { msg('재시도 완료'); return ok(); }, analyzeRecording() { msg('AI 분석을 시작했습니다. (미리보기)'); return ok(); }, analyzeSharedTextWithAi() { msg('텍스트를 AI로 분석합니다. (미리보기)'); return ok(); },
+    extractScheduleFromSavedText() { msg('텍스트에서 일정을 추출했습니다.'); return ok(); }, extractScheduleFromText() { msg('텍스트에서 일정을 추출했습니다.'); return ok(); }, setSharedText(t, n) { M.state.sharedText = t; if (n) M.state.sourceFileName = n; return ok(); },
+    analyzePastedTextWithAi() { msg('붙여넣은 텍스트를 분석합니다. (미리보기)'); return ok(); }, analyzeRecordTranscriptWithAi() { msg('대본을 다시 분석합니다. (미리보기)'); return ok(); },
+    startSampleDemo() { msg('샘플 통화를 준비했습니다.'); return ok(); }, deleteSampleDemo() { return ok(); }, refreshWorkDocs() { return ok(); },
+    generateWork(kind, preset, cs, ce) { M.workOutput = {kind, title: kind === 'draft' ? '📝 업무 초안' : '📊 기간 보고서', periodLabel: preset === 'today' ? '오늘' : preset === 'month' ? '이번 달' : preset === 'custom' ? (cs + ' ~ ' + ce) : '이번 주', text: (kind === 'draft' ? '업무 초안\n' : '기간 보고서\n') + '· 통화 요약: 내일 3시 미팅, 전기료 정산\n· 문서: 견적서_초안.txt\n· 체크 항목: [00:12 ☆1] 전기료 정산', usedAi: false, docCount: 1, callCount: records.length, checkCount: 1, generatedAtMs: Date.now(), note: '로컬 템플릿', copyLabel: kind === 'draft' ? '업무 초안' : '기간 보고서'}; M.state.workOutput = M.workOutput; msg('보고서를 만들었습니다. (로컬 템플릿)'); return ok(); },
+    resetAllRecords() { M.state.message = {id: Date.now(), text: '내 기록을 모두 초기화했습니다.', isError: false}; return ok(); }
+  };
+  refresh();
+  if (typeof window.__afterMockInit === 'function') window.__afterMockInit();
+})();
+
+// 첫 상태 로드 (네이티브)
+if (NATIVE) {
+  window.addEventListener('load', () => refresh());
+  refresh();
+}
+</script>
+</body>
+</html>
