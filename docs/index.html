@@ -1341,7 +1341,7 @@ window.onBackPressed = function () {
   const isoToday = (() => { const d = new Date(); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; })();
   const ymd = (offset) => { const d = new Date(now + offset * 86400000); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
   const transcript1 = [
-    ['나', 0, '여보세요, 홍길동입니다.'], ['상대방', 3, '아 네 안녕하세요, 내일 미팅 건으로 연락드렸어요.'],
+    ['나', 0, '여보세요, 안녕하세요.'], ['상대방', 3, '아 네 안녕하세요, 내일 미팅 건으로 연락드렸어요.'],
     ['나', 12, '화요일에 캘린더 초대 보내줄게요. 전기료 정산은 다음 주에 하죠.'], ['상대방', 20, '네 알겠습니다. 시간은 몇 시가 좋으세요?'],
     ['나', 26, '오후 세 시면 좋겠어요.'], ['상대방', 31, '본사 3층에서 뵙는 걸로 하죠.'], ['나', 36, '네 그렇게 해요.'],
     ['상대방', 41, '참석은 세 분 정도 오십니다.'], ['나', 46, '알겠습니다. 자료는 제가 준비할게요.'],
