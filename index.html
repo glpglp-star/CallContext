@@ -234,25 +234,33 @@ function mmss(sec) {
 }
 function fmtNum(n) { return (n || 0).toLocaleString('ko-KR'); }
 
-// ───────────────────────── v14.5: 📞 바로 전화하기 ─────────────────────────
+// ───────────────────────── v14.5 → v14.8: 📞 전화 아이콘 버튼 ─────────────────────────
 // 번호를 tel: 링크용 숫자로 정제한다(+82 → 0, 하이픈·공백 제거). 7자리 미만은 번호가 아니다.
 function telDigits(phone) {
   let d = String(phone == null ? '' : phone).replace(/\D/g, '');
   if (d.indexOf('82') === 0 && d.length >= 11) d = '0' + d.slice(2);
   return d.length >= 7 && d.length <= 15 ? d : '';
 }
-// 앱(WebView)에서는 CallBridge.dialPhone(ACTION_DIAL, tel:<digits>)으로, 브라우저 미리보기에서는 tel: 링크로 연결한다.
-function phoneButton(phone, label) {
+// v14.8: 앱 안의 모든 전화 버튼은 긴 글자 대신 컴팩트한 📞 아이콘 하나로 통일한다.
+// 앱(WebView)은 CallBridge.dialPhone(ACTION_DIAL) 우선, 브라우저/구버전은 <a href="tel:..."> 기본 동작 폴백.
+function dialIconButton(phone) {
   const digits = telDigits(phone);
   if (!digits) return '';
-  const text = label || '📞 바로 전화하기';
-  return `<a class="btnLink phoneBtn" href="tel:${esc(digits)}" data-act="dialPhone" data-phone="${esc(phone)}" data-tel="${esc(digits)}">${esc(text)}</a>`;
+  return `<a class="dialIcon" href="tel:${esc(digits)}" data-act="dialPhone" data-phone="${esc(phone)}" data-tel="${esc(digits)}" aria-label="바로 전화하기" title="전화 걸기">📞</a>`;
 }
-function phonePill(phone) {
+function phoneButton(phone, label) { return dialIconButton(phone); }
+// 전화번호는 메인 텍스트로 깔끔하게 보여 주고 바로 옆에 📞 아이콘 하나를 붙인다.
+function phoneTextHtml(phone) {
   const digits = telDigits(phone);
   if (!digits) return '';
-  return `<a class="pill blue phoneLink" href="tel:${esc(digits)}" data-act="dialPhone" data-phone="${esc(phone)}" data-tel="${esc(digits)}">📞 ${esc(phone)}</a>`;
+  return `<a class="ph" href="tel:${esc(digits)}" data-act="dialPhone" data-phone="${esc(phone)}" data-tel="${esc(digits)}">${esc(phone)}</a>`;
 }
+function phoneLineHtml(phone) {
+  const digits = telDigits(phone);
+  if (!digits) return '';
+  return `<span class="phoneMain">${phoneTextHtml(phone)}${dialIconButton(phone)}</span>`;
+}
+function phonePill(phone) { return phoneLineHtml(phone); }
 
 // ───────────────────────── v14.5: 단골 · 누적 통화/예약 이력 ─────────────────────────
 // 기존 calls 데이터만으로 동작한다(APK 재설치 없이 웹 UI만 올리면 바로 보임).
@@ -277,15 +285,9 @@ function phoneMainHtml(rec, opts) {
     return `<div class="phoneMain"><b class="${o.small ? 'bold' : 'title'}">${esc(name || (rec && rec.displayName) || '상대 미상')}</b></div>`;
   }
   return `<div class="phoneMain">
-    <a class="ph" href="tel:${esc(digits)}" data-act="dialPhone" data-phone="${esc(phone)}" data-tel="${esc(digits)}">📞 ${esc(phone)}</a>
-    ${nameHtml}${o.dial ? phoneButton(phone) : ''}
+    ${phoneTextHtml(phone)}${o.noDial ? '' : dialIconButton(phone)}
+    ${nameHtml}
   </div>`;
-}
-// v14.8: 처리대기 카드에서 바로 전화하는 컴팩트 원형 📞 아이콘 버튼. 앱은 dialPhone, 브라우저는 tel: 폴백.
-function dialIconButton(phone) {
-  const digits = telDigits(phone);
-  if (!digits) return '';
-  return `<a class="dialIcon" href="tel:${esc(digits)}" data-act="dialPhone" data-phone="${esc(phone)}" data-tel="${esc(digits)}" aria-label="바로 전화하기" title="바로 전화하기">📞</a>`;
 }
 // v14.8: 재연락 변경 감지(Diff) — 같은 번호의 직전 유효 값과 새 값을 비교한다.
 function _normParty(s) {
@@ -498,8 +500,7 @@ function historySheetHtml() {
   const nameSmall = (h.phone && h.name && h.name !== '상대 미상') ? `<span class="nm">${esc(h.name)}</span>` : '';
   return `<div class="overlay"><div class="sheet" data-modal="history">
     <div class="sheet-head"><b class="grow">⭐ 고객 이력</b><button class="ghost" data-act="close-history">닫기 ✕</button></div>
-    <div class="phoneMain">${h.phone ? `<a class="ph" href="tel:${esc(h.digits)}" data-act="dialPhone" data-phone="${esc(h.phone)}" data-tel="${esc(h.digits)}">📞 ${esc(h.phone)}</a>` : `<b class="title">${esc(h.name)}</b>`}${nameSmall} ${tag}</div>
-    <div class="row" style="margin-top:6px">${h.phone ? phoneButton(h.phone, '📞 바로 전화하기') : ''}</div>
+    <div class="row" style="align-items:center;gap:6px">${h.phone ? phoneMainHtml({phone: h.phone, counterpartText: h.name, displayName: h.name}) : `<b class="title">${esc(h.name)}</b>`} ${tag}</div>
     ${latestRd && latestRd.changed ? changeBadgeHtml(latest.rec) : ''}
     <div class="summary" style="grid-template-columns:1fr 1fr;margin-top:10px">
       <div class="cell"><div class="num">${h.callCount}</div><div class="lbl">총 통화 횟수</div></div>
@@ -778,7 +779,7 @@ function briefBlock(rec) {
   if (!rec.hasBrief && !rec.specialNote && !rec.phone) return '';
   const parts = (rec.briefParts || []).map((p, i) => {
     if (String(p).startsWith('📞') && rec.phone) {
-      return phoneButton(rec.phone, '📞 바로 전화하기 ' + rec.phone);
+      return ''; // v14.8: 번호는 메인 헤더의 번호 텍스트 + 📞 아이콘 하나로 통일
     }
     return `<span class="pill">${esc(p)}</span>`;
   }).join(' ');
@@ -843,7 +844,7 @@ function taskCardCore(rec, task, opts) {
     ${task.triggerQuote ? `<div class="quote">“${esc(task.triggerQuote)}” <span class="muted tiny">${esc(task.timeLabel || '')}</span></div>` : ''}
     ${task.note ? `<div class="note">${esc(task.note)}</div>` : ''}
     ${actionHtml ? `<div class="actions">${actionHtml}</div>` : ''}
-    <div class="actions">${phoneButton(rec.phone)}${playBtn}${detailBtn}${delBtn}</div>`;
+    <div class="actions">${playBtn}${detailBtn}${delBtn}</div>`;
 }
 
 function queueCard(item) {
@@ -851,14 +852,13 @@ function queueCard(item) {
   if (!x) return '';
   const {rec, task} = x;
   return `
-  <div class="card">
+  <div class="card" data-queue-key="${esc(item.key || '')}">
     <div class="row" style="align-items:flex-start">
       <span class="numBadge">${item.order}</span>
       <div class="grow">
         ${phoneMainHtml(rec)}
         <div class="sub">${esc(rec.recordedLabel || rec.callDate)} · ${esc(rec.sourceLabel || '')}</div>
       </div>
-      ${dialIconButton(rec.phone)}
     </div>
     <div style="margin-top:6px">${taskCardCore(rec, task, {noDetail:false, noPhoneLine:true})}</div>
   </div>`;
@@ -882,7 +882,7 @@ function renderSearchResults() {
     html += `<div class="tline">
       <div class="ck">${esc(h.clock || '')}</div>
       <div class="tx"><span class="pill blue">${esc(h.source)}</span> <b>${esc(h.title)}</b><br>${esc(h.text)}
-        ${h.playable || hphone ? `<div class="actions">${phoneButton(hphone)}${h.playable ? `<button class="small primary" data-act="play" data-id="${esc(h.fileId)}" data-sec="${h.timestampSec}">🔊 ${esc(h.clock)}부터 듣기</button>` : ''}</div>` : ''}
+        ${h.playable || hphone ? `<div class="actions">${hphone ? phoneLineHtml(hphone) : ''}${h.playable ? `<button class="small primary" data-act="play" data-id="${esc(h.fileId)}" data-sec="${h.timestampSec}">🔊 ${esc(h.clock)}부터 듣기</button>` : ''}</div>` : ''}
       </div>
     </div>`;
   });
@@ -959,7 +959,7 @@ function checkCard(c) {
         <div class="small" style="margin-top:3px">${esc(c.text)}</div>
       </div>
     </div>
-    <div class="actions">${rec ? phoneButton(rec.phone) : ''}${playBtn}
+    <div class="actions">${rec ? phoneLineHtml(rec.phone) : ''}${playBtn}
       <button class="small" data-act="toggle-checked" data-id="${esc(c.fileId)}" data-check-id="${esc(c.id)}">☑ 체크 해제</button>
       ${btnArmed(key + ':rm', '🗑️ 목록에서 삭제', '정말 삭제?', 'small danger', `data-act="remove-check" data-id="${esc(c.fileId)}" data-check-id="${esc(c.id)}"`)}
     </div>
@@ -985,7 +985,6 @@ function recentRecordCard(rec) {
     <div class="row" style="margin-top:5px">${briefBlock(rec)}</div>
     ${tasks ? `<div style="margin-top:6px">${tasks}${more}</div>` : ''}
     <div class="actions">
-      ${phoneButton(rec.phone)}
       <button data-act="detail" data-id="${esc(rec.fileId)}">📋 대본·상세</button>
       ${playBtn}
       <button data-act="open-add-schedule" data-id="${esc(rec.fileId)}">📅 일정 추가</button>
@@ -1061,7 +1060,6 @@ function renderRecordings() {
         ${rec ? changeBadgeHtml(rec) : ''}
         <div class="actions">
           <button class="primary small" data-act="analyze" data-id="${esc(r.fileId)}" ${(r.analysing || qIdx >= 0) ? 'disabled' : ''}>${qIdx >= 0 ? `⏳ 대기 ${qIdx + 1}번` : `🤖 ${esc(prov.label)}로 분석`}</button>
-          ${rec ? phoneButton(rec.phone) : ''}
           ${rec ? `<button class="small" data-act="detail" data-id="${esc(r.fileId)}">📋 대본·상세</button>` : ''}
           ${rec && !rec.done ? `<button class="small warn" data-act="retry" data-id="${esc(r.fileId)}">↻ 재시도</button>` : ''}
           <button class="small" data-act="open-external" data-id="${esc(r.fileId)}">원본 앱으로 열기</button>
@@ -1429,7 +1427,7 @@ function clipCardHtml() {
     <a class="biglink" href="${esc(intentUrl)}" data-act="clip-open-app">📱 안드로이드 앱으로 열기</a>
     <div class="note">앱이 열리면 설정된 방식대로 통화 맥락 앱에서 이 녹취를 바로 재생하거나(기본), 삼성 음성 녹음 앱으로 연결됩니다.</div>
     <a class="biglink sub" href="${esc(myappUrl)}" data-act="clip-open-myapp">myapp:// 로 열기 (앱 직접 호출)</a>
-    ${info.phone ? `<div class="actions" style="margin-top:8px">${phoneButton(info.phone, '📞 바로 전화하기 ' + info.phone)}</div>` : ''}
+    ${info.phone ? `<div class="row" style="margin-top:8px">${phoneLineHtml(info.phone)}</div>` : ''}
     <div class="actions" style="margin-top:8px">
       <button data-act="clip-copy">📋 파일명·시각 복사</button>
       ${nativePlay}
@@ -1528,17 +1526,15 @@ function renderModal() {
 
     html += `<div class="overlay"><div class="sheet" data-modal="detail">
       <div class="sheet-head">
-        <div class="grow"><b>${esc(rec.counterpartText || rec.displayName)}</b>
-          <div class="tiny muted">${esc(rec.recordedLabel || rec.callDate)} · ${esc(rec.durationLabel || '')} · ${esc(rec.sourceLabel || '')}</div></div>
-        ${phoneButton(rec.phone)}
+        <div class="grow">${phoneMainHtml(rec)}
+          <div class="tiny muted" style="margin-top:2px">${esc(rec.recordedLabel || rec.callDate)} · ${esc(rec.durationLabel || '')} · ${esc(rec.sourceLabel || '')}</div></div>
         <button class="ghost" data-act="close-detail">닫기 ✕</button>
       </div>
-      <div class="row">${categoryPill(rec)} ${rec.demo ? '<span class="pill">샘플 체험</span>' : ''} ${rec.phone ? phonePill(rec.phone) : ''} ${regularBadge(rec, {hideFirst:true})}</div>
+      <div class="row">${categoryPill(rec)} ${rec.demo ? '<span class="pill">샘플 체험</span>' : ''} ${regularBadge(rec, {hideFirst:true})}</div>
       ${briefBlock(rec)}
       <div class="small" style="margin-top:6px"><b>요약</b> · ${esc(rec.summary || '없음')}</div>
       <div class="actions">
         ${rec.durationMs > 0 ? `<button class="primary small" data-act="play" data-id="${esc(rec.fileId)}" data-sec="0">▶ 처음부터 듣기</button>` : ''}
-        ${phoneButton(rec.phone, '📞 바로 전화하기 ' + (rec.phone || ''))}
         <button class="small" data-act="copy-record" data-id="${esc(rec.fileId)}">📋 요약 복사</button>
         <button class="small" data-act="share-record" data-id="${esc(rec.fileId)}">📤 공유</button>
         ${rec.durationMs > 0 ? `<button class="small" data-act="open-external" data-id="${esc(rec.fileId)}">🎙️ 원본 앱으로 열기</button>` : ''}
