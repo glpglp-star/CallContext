@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>통화AI앱 v14.5</title>
+<title>통화AI앱 v14.6</title>
 <style>
 :root{
   --bg:#f5f6f8; --card:#ffffff; --line:#e6e8ee; --text:#15181f; --muted:#6b7280;
@@ -144,7 +144,7 @@ a.biglink.sub{background:#fff;color:var(--primary);border-color:var(--line);font
 <body>
 <div id="undoBar"></div>
 <header>
-  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v14.5</span></div>
+  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v14.6</span></div>
   <div class="hdr-right">
     <span id="providerChip">Gemini</span>
     <button class="icon-btn" data-act="refresh" title="새로고침">⟳</button>
@@ -170,7 +170,7 @@ a.biglink.sub{background:#fff;color:var(--primary);border-color:var(--line);font
    ===================================================================== */
 'use strict';
 
-const WEB_UI_VERSION = '14.5';
+const WEB_UI_VERSION = '14.6';
 const NATIVE = (typeof window.CallBridge !== 'undefined' && window.CallBridge) ? window.CallBridge : (window.__CC_NATIVE__ ? window.CallBridge : null);
 if (NATIVE && document.body) document.body.classList.add('native-inset');
 let MOCK = null;
@@ -695,6 +695,7 @@ function renderRecordings() {
     recordings.forEach(r => {
       const rec = recMap[r.fileId];
       const qIdx = ui.analyzeQueue.indexOf(r.fileId);
+      const delKey = `rec:${r.fileId}:del`;
       let stateHtml = '';
       if (r.analysing) stateHtml = `<span class="pill blue">분석 중…</span>`;
       else if (qIdx >= 0) stateHtml = `<span class="pill blue">⏳ 대기 ${qIdx + 1}번</span>`;
@@ -714,6 +715,7 @@ function renderRecordings() {
           ${rec ? `<button class="small" data-act="detail" data-id="${esc(r.fileId)}">📋 대본·상세</button>` : ''}
           ${rec && !rec.done ? `<button class="small warn" data-act="retry" data-id="${esc(r.fileId)}">↻ 재시도</button>` : ''}
           <button class="small" data-act="open-external" data-id="${esc(r.fileId)}">원본 앱으로 열기</button>
+          ${btnArmed(delKey, '🗑️ 목록에서 삭제', '정말 삭제?', 'small danger', `data-act="delete-record" data-id="${esc(r.fileId)}" data-name="${esc(r.displayName)}"`)}
         </div>
       </div>`;
     });
@@ -1373,7 +1375,13 @@ document.addEventListener('click', (e) => {
     else { const o = (ui.snap.state || {}).workOutput; if (o) act('shareText', o.text, o.title || '기간 보고서'); }
     return;
   }
-  if (actName === 'delete-record') { armOrRun('rec:' + id + ':del', () => act('deleteRecording', id, name)); return; }
+  if (actName === 'delete-record') {
+    armOrRun('rec:' + id + ':del', () => {
+      ui.analyzeQueue = ui.analyzeQueue.filter(qId => qId !== id);
+      act('deleteRecording', id, name);
+    });
+    return;
+  }
   if (actName === 'retry') { act('retryFailures', id); return; }
   if (actName === 'detail') { openDetail(id); return; }
   if (actName === 'close-detail') { closeDetail(); return; }
