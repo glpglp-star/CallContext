@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>통화AI앱 v14.7</title>
+<title>통화AI앱 v14.8</title>
 <style>
 :root{
   --bg:#f5f6f8; --card:#ffffff; --line:#e6e8ee; --text:#15181f; --muted:#6b7280;
@@ -151,12 +151,24 @@ a.phoneLink:active{transform:scale(.98);}
 button.pill.regularBadge{border:0;cursor:pointer;font-family:inherit;line-height:1.5;}
 button.pill.regularBadge:active{transform:scale(.98);}
 .histItem{cursor:pointer;}
+/* v14.8: 번호 메인 헤더 · 재연락 변경 감지(Diff) */
+.phoneMain{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;}
+.phoneMain .ph{font-size:15px;font-weight:800;letter-spacing:-.01em;color:#1d4ed8;text-decoration:none;line-height:1.3;}
+.phoneMain .ph:active{transform:scale(.98);}
+.phoneMain .nm{font-size:11.5px;color:var(--muted);font-weight:600;}
+.changeBanner{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;padding:5px 8px;border:1px solid #fdba74;background:#fff7ed;border-radius:9px;font-size:12px;line-height:1.35;}
+.changeBadge{background:#ffedd5 !important;color:#c2410c !important;border:1px solid #fdba74;}
+.changeLine{font-weight:700;color:#9a3412;}
+.changeLine s{color:#9ca3af;font-weight:600;text-decoration:line-through;}
+.changeLine b{color:#c2410c;font-weight:800;}
+.diffTags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}
+.diffTag{font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;background:#fff1e6;color:#c2410c;border:1px solid #fed7aa;white-space:nowrap;}
 </style>
 </head>
 <body>
 <div id="undoBar"></div>
 <header>
-  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v14.7</span></div>
+  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v14.8</span></div>
   <div class="hdr-right">
     <span id="providerChip">Gemini</span>
     <button class="icon-btn" data-act="refresh" title="새로고침">⟳</button>
@@ -182,7 +194,7 @@ button.pill.regularBadge:active{transform:scale(.98);}
    ===================================================================== */
 'use strict';
 
-const WEB_UI_VERSION = '14.7';
+const WEB_UI_VERSION = '14.8';
 const NATIVE = (typeof window.CallBridge !== 'undefined' && window.CallBridge) ? window.CallBridge : (window.__CC_NATIVE__ ? window.CallBridge : null);
 if (NATIVE && document.body) document.body.classList.add('native-inset');
 let MOCK = null;
@@ -242,12 +254,109 @@ function phonePill(phone) {
 // ───────────────────────── v14.5: 단골 · 누적 통화/예약 이력 ─────────────────────────
 // 기존 calls 데이터만으로 동작한다(APK 재설치 없이 웹 UI만 올리면 바로 보임).
 // 전화번호 숫자 우선 그룹핑, 번호가 없으면 상대 이름으로 그룹핑한다.
-function historyKeyOf(rec) {
-  const d = telDigits(rec && rec.phone);
+// v14.8: 연락 온 번호(telDigits)를 1순위 메인 키로 삼는다. 번호가 없을 때만 상대 이름 폴백.
+function phoneKey(rec) {
+  const d = telDigits(rec && (rec.phone || rec.phoneTel || rec.callerPhone));
   if (d) return 'tel:' + d;
   const n = String((rec && (rec.counterpartText || rec.counterpart)) || '').replace(/\s+/g, ' ').trim();
   if (!n || n === '상대 미상') return '';
   return 'name:' + n.toLowerCase();
+}
+function historyKeyOf(rec) { return phoneKey(rec); }
+// v14.8: 카드 메인 헤더 — 전화번호를 크게, 이름은 옆에 작게(번호가 없을 때만 이름이 메인).
+function phoneMainHtml(rec, opts) {
+  const o = opts || {};
+  const name = String((rec && (rec.counterpartText || rec.counterpart)) || '').trim();
+  const phone = (rec && rec.phone) || '';
+  const digits = telDigits(phone);
+  const nameHtml = (name && name !== '상대 미상' && !o.hideName) ? `<span class="nm">${esc(name)}</span>` : '';
+  if (!digits) {
+    return `<div class="phoneMain"><b class="${o.small ? 'bold' : 'title'}">${esc(name || (rec && rec.displayName) || '상대 미상')}</b></div>`;
+  }
+  return `<div class="phoneMain">
+    <a class="ph" href="tel:${esc(digits)}" data-act="dialPhone" data-phone="${esc(phone)}" data-tel="${esc(digits)}">📞 ${esc(phone)}</a>
+    ${nameHtml}${o.dial ? phoneButton(phone) : ''}
+  </div>`;
+}
+// v14.8: 재연락 변경 감지(Diff) — 같은 번호의 직전 유효 값과 새 값을 비교한다.
+function _normParty(s) {
+  const t = String(s == null ? '' : s).trim();
+  if (!t) return '';
+  const m = t.match(/\d+/);
+  return m ? (m[0] + '명') : t.replace(/\s+/g, ' ');
+}
+function _shortDate(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+  return m ? (Number(m[2]) + '/' + Number(m[3])) : String(dateStr || '');
+}
+function _truncText(s, n) {
+  const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  return t.length > n ? t.slice(0, Math.max(1, n - 1)) + '…' : t;
+}
+function _recordSnapshot(rec) {
+  const tasks = ((rec && rec.tasks) || []).filter(t => t && t.status !== 'DISMISSED');
+  const t = tasks.find(x => x.reschedule) || tasks.find(x => x.date || x.time || (x.dateLabel && x.dateLabel !== '일시 미정')) || tasks[0] || null;
+  const rawDateLabel = (t && t.dateLabel) || '';
+  const partyRaw = (t && (t.attendeeText || ((t.attendeeCount != null && t.attendeeCount !== '') ? (String(t.attendeeCount) + '명') : ''))) || (rec && rec.partySize) || '';
+  const placeRaw = (t && t.location) || (rec && rec.pickupOrPlace) || '';
+  return {
+    taskKey: (t && t.key) || '',
+    date: (t && t.date) || '',
+    time: (t && t.time) || '',
+    dateLabel: (rawDateLabel && rawDateLabel !== '일시 미정') ? rawDateLabel : '',
+    party: _normParty(partyRaw),
+    place: String(placeRaw || '').replace(/\s+/g, ' ').trim(),
+    title: String((t && t.title) || '').replace(/\s+/g, ' ').trim(),
+    memo: String((rec && rec.specialNote) || '').replace(/\s+/g, ' ').trim()
+  };
+}
+function _cmpWhenDiff(prev, cur) {
+  const pHas = !!(prev.date || prev.time || prev.dateLabel);
+  const cHas = !!(cur.date || cur.time || cur.dateLabel);
+  if (!pHas || !cHas) return null;
+  const dateDiff = !!(prev.date && cur.date && prev.date !== cur.date);
+  const timeDiff = !!(prev.time && cur.time && prev.time !== cur.time);
+  if (dateDiff) {
+    const pf = [_shortDate(prev.date), prev.time].filter(Boolean).join(' ') || prev.dateLabel;
+    const cf = [_shortDate(cur.date), cur.time].filter(Boolean).join(' ') || cur.dateLabel;
+    return pf !== cf ? {key: 'when', label: '일시', from: pf, to: cf} : null;
+  }
+  if (timeDiff) return {key: 'time', label: '시간', from: prev.time, to: cur.time};
+  if ((!prev.date || !cur.date) && prev.dateLabel && cur.dateLabel && prev.dateLabel !== cur.dateLabel) {
+    return {key: 'when', label: '일시', from: prev.dateLabel, to: cur.dateLabel};
+  }
+  return null;
+}
+function _diffSnapshot(prev, cur) {
+  const diffs = [];
+  const when = _cmpWhenDiff(prev, cur);
+  if (when) diffs.push(when);
+  if (prev.party && cur.party && prev.party !== cur.party) diffs.push({key: 'party', label: '인원', from: prev.party, to: cur.party});
+  if (prev.place && cur.place && prev.place !== cur.place) diffs.push({key: 'place', label: '장소', from: prev.place, to: cur.place});
+  if (!diffs.length) {
+    if (prev.title && cur.title && prev.title !== cur.title) diffs.push({key: 'title', label: '제목', from: _truncText(prev.title, 16), to: _truncText(cur.title, 16)});
+    else if (prev.memo && cur.memo && prev.memo !== cur.memo) diffs.push({key: 'memo', label: '메모', from: _truncText(prev.memo, 16), to: _truncText(cur.memo, 16)});
+  }
+  diffs.forEach(d => {
+    d.text = `${d.label} ${d.from} → ${d.to}`;
+    d.tag = `[${d.label} 변경: ${d.from}→${d.to}]`;
+  });
+  return diffs;
+}
+function _mergeSnapshot(last, cur) {
+  ['date', 'dateLabel', 'time', 'party', 'place', 'title', 'memo'].forEach(k => { if (cur[k]) last[k] = cur[k]; });
+}
+// "🔄 변경됨" 배지 + 한 줄 요약(이전 값은 취소선, 새 값은 굵게). 변경이 없으면 빈 문자열.
+function changeBadgeHtml(rec, task) {
+  const info = recordChangeInfo(rec);
+  if (!info || !info.changed) return '';
+  if (task && info.taskKey && task.key && task.key !== info.taskKey) return '';
+  const line = info.diffs.map(d => `<span class="diffItem">${esc(d.label)} <s>${esc(d.from)}</s> → <b>${esc(d.to)}</b></span>`).join('<span class="muted"> · </span>');
+  return `<div class="changeBanner" data-change-rec="${esc(rec.fileId)}"><span class="pill orange changeBadge">🔄 변경됨</span><span class="changeLine">${line}</span></div>`;
+}
+function diffTagsHtml(diffs) {
+  if (!diffs || !diffs.length) return '';
+  return `<div class="diffTags">${diffs.map(d => `<span class="diffTag">${esc(d.tag)}</span>`).join('')}</div>`;
 }
 function _histTaskHasWhen(t) {
   return !!(t && (t.date || (t.dateLabel && t.dateLabel !== '일시 미정')));
@@ -264,6 +373,7 @@ function historyIndex() {
   if (ui._histCache && ui._histCache.snap === ui.snap) return ui._histCache.map;
   const map = {};
   const records = (ui.snap && ui.snap.records) || [];
+  const recTime = (r) => (r && ((r.callAtMs > 0 ? r.callAtMs : 0) || r.recordedAtMs || r.processedAtMs)) || 0;
   records.forEach(rec => {
     if (!rec || rec.demo) return; // 샘플 체험 데이터는 단골 집계에서 빠진다
     const key = historyKeyOf(rec);
@@ -273,11 +383,12 @@ function historyIndex() {
       h = map[key] = {
         key, name: String(rec.counterpartText || rec.counterpart || '').trim() || '상대 미상',
         phone: rec.phone || '', digits: telDigits(rec.phone) || '',
-        records: [], tasks: [], callCount: 0, bookingCount: 0, total: 0, firstAtMs: 0, lastAtMs: 0
+        records: [], tasks: [], callCount: 0, bookingCount: 0, total: 0, firstAtMs: 0, lastAtMs: 0,
+        contacts: [], recordDiff: {}, changed: false
       };
     }
     if (!h.phone && rec.phone) { h.phone = rec.phone; h.digits = telDigits(rec.phone) || ''; }
-    const at = (rec.callAtMs > 0 ? rec.callAtMs : 0) || rec.recordedAtMs || 0;
+    const at = recTime(rec);
     h.records.push(rec);
     h.callCount += 1;
     if (at > 0 && (h.firstAtMs === 0 || at < h.firstAtMs)) h.firstAtMs = at;
@@ -288,9 +399,31 @@ function historyIndex() {
       h.bookingCount += 1;
     });
   });
-  Object.keys(map).forEach(k => { const h = map[k]; h.total = h.callCount + h.bookingCount; });
+  Object.keys(map).forEach(k => {
+    const h = map[k];
+    h.total = h.callCount + h.bookingCount;
+    // v14.8: 번호별 통화를 오래된 것 → 최신 순으로 정렬하고 직전 유효 값과 비교해 변경(Diff)을 계산한다.
+    h.records.sort((a, b) => recTime(a) - recTime(b) || ((a.processedAtMs || 0) - (b.processedAtMs || 0)) || String(a.fileId).localeCompare(String(b.fileId)));
+    const last = {date: '', time: '', dateLabel: '', party: '', place: '', title: '', memo: ''};
+    h.records.forEach(rec => {
+      const cur = _recordSnapshot(rec);
+      const diffs = _diffSnapshot(last, cur);
+      _mergeSnapshot(last, cur);
+      const info = {changed: diffs.length > 0, diffs: diffs, summary: diffs.map(d => d.text).join(' · '), taskKey: cur.taskKey};
+      h.recordDiff[rec.fileId] = info;
+      h.contacts.push({rec: rec, at: recTime(rec), snap: cur, diffs: diffs, changed: info.changed});
+      if (info.changed) h.changed = true;
+    });
+  });
   ui._histCache = { snap: ui.snap, map };
   return map;
+}
+function buildCallerGroups() { return historyIndex(); }
+function recordChangeInfo(rec) {
+  if (!rec) return null;
+  const h = historyFor(rec);
+  if (!h || !h.recordDiff) return null;
+  return h.recordDiff[rec.fileId] || null;
 }
 function historyFor(rec) {
   const key = historyKeyOf(rec);
@@ -314,10 +447,6 @@ function historySheetHtml() {
   const events = [];
   h.records.forEach(rec => {
     const at = (rec.callAtMs > 0 ? rec.callAtMs : 0) || rec.recordedAtMs || 0;
-    const bookings = (rec.tasks || []).filter(t => t.status !== 'DISMISSED' && _histTaskHasWhen(t)).map(t => {
-      const meta = [t.attendeeText || rec.partySize, t.location].filter(Boolean).join(' · ');
-      return `${esc(t.dateLabel || '일시 미정')}${meta ? ' · ' + esc(meta) : ''}`;
-    });
     events.push({ type: 'call', ms: at, rec });
     (rec.tasks || []).forEach(t => {
       if (t.status === 'DISMISSED' || !_histTaskHasWhen(t)) return;
@@ -327,12 +456,15 @@ function historySheetHtml() {
   events.sort((a, b) => (b.ms || 0) - (a.ms || 0) || (a.type === 'call' ? -1 : 1));
   const timeline = events.map(e => {
     const r = e.rec;
+    const rd = (h.recordDiff || {})[r.fileId] || null;
     if (e.type === 'call') {
       const when = r.recordedLabel || clipAtLabel(e.ms) || r.callDate || '날짜 미상';
       const bk = (r.tasks || []).filter(t => t.status !== 'DISMISSED' && _histTaskHasWhen(t)).map(t => esc(t.dateLabel || '')).filter(Boolean);
-      return `<div class="card tight histItem" data-act="history-open-record" data-id="${esc(r.fileId)}">
-        <div class="row between"><b class="small">📞 전화</b><span class="tiny muted">${esc(when)}${r.durationLabel ? ' · ' + esc(r.durationLabel) : ''}</span></div>
+      const changed = !!(rd && rd.changed);
+      return `<div class="card tight histItem" data-act="history-open-record" data-id="${esc(r.fileId)}" data-hist-rec="${esc(r.fileId)}">
+        <div class="row between"><b class="small">📞 전화 ${changed ? '<span class="pill orange changeBadge">🔄 변경됨</span>' : ''}</b><span class="tiny muted">${esc(when)}${r.durationLabel ? ' · ' + esc(r.durationLabel) : ''}</span></div>
         <div class="small" style="margin-top:3px">${esc(r.summary || '요약 없음')}</div>
+        ${changed ? diffTagsHtml(rd.diffs) : ''}
         ${bk.length ? `<div class="note">📅 이 통화의 예약: ${bk.join(' / ')}</div>` : ''}
         <div class="note">눌러서 대본·상세 보기 →</div>
       </div>`;
@@ -340,9 +472,11 @@ function historySheetHtml() {
     const t = e.task;
     const st = t.status === 'REGISTERED' ? '<span class="pill green">✓ 등록됨</span>' : (t.status === 'NEEDS_REVIEW' ? '<span class="pill yellow">확인 필요</span>' : '');
     const meta = [t.attendeeText || r.partySize, t.location].filter(Boolean).join(' · ');
-    return `<div class="card tight histItem" data-act="history-open-record" data-id="${esc(r.fileId)}">
-      <div class="row between"><b class="small">📅 예약 · ${esc(t.title || '일정')}</b>${st}</div>
+    const tDiffs = (rd && rd.changed && rd.taskKey && t.key === rd.taskKey) ? rd.diffs : [];
+    return `<div class="card tight histItem" data-act="history-open-record" data-id="${esc(r.fileId)}" data-hist-book="${esc(t.key || '')}">
+      <div class="row between"><b class="small">📅 예약 · ${esc(t.title || '일정')} ${tDiffs.length ? '<span class="pill orange changeBadge">🔄 변경됨</span>' : ''}</b>${st}</div>
       <div class="small" style="margin-top:3px">${esc(t.dateLabel || '일시 미정')}${meta ? ' · ' + esc(meta) : ''}</div>
+      ${tDiffs.length ? diffTagsHtml(tDiffs) : ''}
       ${t.note ? `<div class="note">${esc(t.note)}</div>` : ''}
       <div class="note">눌러서 대본·상세 보기 →</div>
     </div>`;
@@ -350,10 +484,14 @@ function historySheetHtml() {
   const first = h.firstAtMs ? clipAtLabel(h.firstAtMs) : '-';
   const last = h.lastAtMs ? clipAtLabel(h.lastAtMs) : '-';
   const tag = h.callCount >= 2 ? `<span class="pill orange">⭐ 단골</span>` : `<span class="pill">첫 연락</span>`;
+  const latest = (h.contacts && h.contacts.length) ? h.contacts[h.contacts.length - 1] : null;
+  const latestRd = latest ? (h.recordDiff || {})[latest.rec.fileId] : null;
+  const nameSmall = (h.phone && h.name && h.name !== '상대 미상') ? `<span class="nm">${esc(h.name)}</span>` : '';
   return `<div class="overlay"><div class="sheet" data-modal="history">
     <div class="sheet-head"><b class="grow">⭐ 고객 이력</b><button class="ghost" data-act="close-history">닫기 ✕</button></div>
-    <div class="row"><b class="title">${esc(h.name)}</b> ${tag}</div>
-    <div class="row" style="margin-top:6px">${h.phone ? phonePill(h.phone) : ''} ${h.phone ? phoneButton(h.phone, '📞 바로 전화하기') : ''}</div>
+    <div class="phoneMain">${h.phone ? `<a class="ph" href="tel:${esc(h.digits)}" data-act="dialPhone" data-phone="${esc(h.phone)}" data-tel="${esc(h.digits)}">📞 ${esc(h.phone)}</a>` : `<b class="title">${esc(h.name)}</b>`}${nameSmall} ${tag}</div>
+    <div class="row" style="margin-top:6px">${h.phone ? phoneButton(h.phone, '📞 바로 전화하기') : ''}</div>
+    ${latestRd && latestRd.changed ? changeBadgeHtml(latest.rec) : ''}
     <div class="summary" style="grid-template-columns:1fr 1fr;margin-top:10px">
       <div class="cell"><div class="num">${h.callCount}</div><div class="lbl">총 통화 횟수</div></div>
       <div class="cell"><div class="num">${h.bookingCount}</div><div class="lbl">총 예약 횟수</div></div>
@@ -689,9 +827,10 @@ function taskCardCore(rec, task, opts) {
       <div class="grow">
         <div class="title">${esc(task.title)} ${statusPill(task)} ${task.isLatestCall ? '<span class="pill red">★ 최신 통화</span>' : ''} ${regularBadge(rec)}</div>
         <div class="sub">${esc(task.dateLabel || '일시 미정')}${task.location ? ' · ' + esc(task.location) : ''}${task.attendeeText ? ' · ' + esc(task.attendeeText) : ''}</div>
-        ${rec.phone ? `<div class="row" style="margin-top:4px">${phonePill(rec.phone)}</div>` : ''}
+        ${o.noPhoneLine ? '' : `<div style="margin-top:4px">${phoneMainHtml(rec)}</div>`}
       </div>
     </div>
+    ${changeBadgeHtml(rec, task)}
     ${task.triggerQuote ? `<div class="quote">“${esc(task.triggerQuote)}” <span class="muted tiny">${esc(task.timeLabel || '')}</span></div>` : ''}
     ${task.note ? `<div class="note">${esc(task.note)}</div>` : ''}
     ${actionHtml ? `<div class="actions">${actionHtml}</div>` : ''}
@@ -707,11 +846,11 @@ function queueCard(item) {
     <div class="row" style="align-items:flex-start">
       <span class="numBadge">${item.order}</span>
       <div class="grow">
-        <div class="sub"><b>${esc(rec.counterpartText || rec.displayName)}</b> · ${esc(rec.recordedLabel || rec.callDate)} · ${esc(rec.sourceLabel || '')}</div>
+        ${phoneMainHtml(rec)}
+        <div class="sub">${esc(rec.recordedLabel || rec.callDate)} · ${esc(rec.sourceLabel || '')}</div>
       </div>
-      ${rec.phone ? phonePill(rec.phone) : ''}
     </div>
-    <div style="margin-top:6px">${taskCardCore(rec, task, {noDetail:false})}</div>
+    <div style="margin-top:6px">${taskCardCore(rec, task, {noDetail:false, noPhoneLine:true})}</div>
   </div>`;
 }
 
@@ -826,11 +965,12 @@ function recentRecordCard(rec) {
   return `<div class="card">
     <div class="row between" style="align-items:flex-start">
       <div class="grow">
-        <div class="title">${rec.demo ? '🧪 ' : ''}${esc(rec.counterpartText || rec.displayName)} ${regularBadge(rec, {hideFirst:false})}</div>
+        <div class="row" style="align-items:center;gap:5px">${rec.demo ? '<span class="pill">🧪 샘플 체험</span>' : ''}${phoneMainHtml(rec)} ${regularBadge(rec, {hideFirst:false})}</div>
         <div class="sub">${esc(rec.recordedLabel || rec.callDate)} · ${esc(rec.durationLabel || '')} · ${esc(rec.sourceLabel || '')}</div>
       </div>
       ${categoryPill(rec)}
     </div>
+    ${changeBadgeHtml(rec)}
     <div style="margin-top:5px;font-size:13px">${done ? esc(rec.summary || '요약 없음') : `<span class="pill red">분석 실패</span>`}</div>
     <div class="row" style="margin-top:5px">${briefBlock(rec)}</div>
     ${tasks ? `<div style="margin-top:6px">${tasks}${more}</div>` : ''}
@@ -903,10 +1043,12 @@ function renderRecordings() {
         <div class="recording">
           <div class="grow">
             <div class="name">${esc(r.displayName)}</div>
+            ${rec ? `<div style="margin-top:2px">${phoneMainHtml(rec, {hideName:false})}</div>` : ''}
             <div class="sub">${esc(r.recordedAtText || r.callDate)} · ${esc(r.durationLabel || '')} · ${esc(r.category || '')} ${rec ? regularBadge(rec, {hideFirst:true}) : ''}</div>
           </div>
           ${stateHtml}
         </div>
+        ${rec ? changeBadgeHtml(rec) : ''}
         <div class="actions">
           <button class="primary small" data-act="analyze" data-id="${esc(r.fileId)}" ${(r.analysing || qIdx >= 0) ? 'disabled' : ''}>${qIdx >= 0 ? `⏳ 대기 ${qIdx + 1}번` : `🤖 ${esc(prov.label)}로 분석`}</button>
           ${rec ? phoneButton(rec.phone) : ''}
@@ -1000,11 +1142,10 @@ function renderSchedule() {
     if (!e) return '';
     return `<div class="card">
       <div class="row between" style="align-items:flex-start">
-        <div class="grow"><div class="tiny muted">${esc(e.t.dateLabel || '일시 미정')} · ${esc(e.rec.counterpartText || e.rec.displayName)}</div></div>
-        ${e.rec.phone ? phonePill(e.rec.phone) : ''}
+        <div class="grow">${phoneMainHtml(e.rec)}<div class="tiny muted" style="margin-top:2px">${esc(e.t.dateLabel || '일시 미정')}</div></div>
         ${categoryPill(e.rec)}
       </div>
-      ${taskCardCore(e.rec, e.t, {})}
+      ${taskCardCore(e.rec, e.t, {noPhoneLine:true})}
     </div>`;
   }).join('') : `<div class="card"><div class="empty">목록이 비어 있습니다.</div></div>`;
   html += renderChangeLog(12);
@@ -1360,7 +1501,7 @@ function renderModal() {
     if (!trans.length) transHtml = `<div class="empty">저장된 대본이 없습니다.${rec.durationMs > 0 ? ' Gemini/OpenAI로 분석하면 전체 대화 대본이 여기에 들어옵니다.' : ''}</div>`;
     const hitCount = fq ? trans.filter(l => fold(l.text).includes(fq)).length : 0;
 
-    const tasksHtml = (rec.tasks || []).map(t => `<div class="card tight" style="margin-bottom:6px">${taskCardCore(rec, t, {noDelete:true, noDetail:true})}</div>`).join('');
+    const tasksHtml = (rec.tasks || []).map(t => `<div class="card tight" style="margin-bottom:6px">${taskCardCore(rec, t, {noDelete:true, noDetail:true, noPhoneLine:true})}</div>`).join('');
     const checksHtml = (rec.voiceChecksVisible || (rec.voiceChecks || []).filter(c => c.checked)).map(c => `
       <div class="row between card tight" style="margin-bottom:5px">
         <div class="grow small"><span class="pill ${c.star === 1 ? 'orange' : c.star === 2 ? 'purple' : ''}">${c.star === 1 ? '☆1' : c.star === 2 ? '☆2' : '☑'}</span> <b>${esc(c.clock)}</b> ${esc(c.text)}</div>
@@ -1774,6 +1915,7 @@ window.onBackPressed = function () {
   const now = Date.now();
   const isoToday = (() => { const d = new Date(); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; })();
   const ymd = (offset) => { const d = new Date(now + offset * 86400000); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  const dayLabel = (dateStr, timeStr) => `${Number(String(dateStr).slice(5, 7))}월 ${Number(String(dateStr).slice(8, 10))}일 ${timeStr}`;
   const transcript1 = [
     ['나', 0, '여보세요, 안녕하세요.'], ['상대방', 3, '아 네 안녕하세요, 내일 미팅 건으로 연락드렸어요.'],
     ['나', 12, '화요일에 캘린더 초대 보내줄게요. 전기료 정산은 다음 주에 하죠.'], ['상대방', 20, '네 알겠습니다. 시간은 몇 시가 좋으세요?'],
@@ -1836,6 +1978,46 @@ window.onBackPressed = function () {
       voiceChecks: [], transcript: []
     },
     {
+      // v14.8 재연락 변경 감지(Diff) 확인용 샘플 — 같은 번호(010-0000-0001)로 먼저 18:00 · 4명 · 홀 예약
+      fileId: 'f5', displayName: '샘플_통화_5.m4a', callDate: ymd(-3), durationMs: 51000, durationLabel: '51초',
+      processedAtMs: now - 3 * 86400000, callAtMs: now - 3 * 86400000, recordedAtMs: now - 3 * 86400000, recordedLabel: clipAtLabel(now - 3 * 86400000),
+      auto: true, done: true, attempts: 0, error: null, demo: false, summary: '주말 저녁 6시에 4명 홀 예약을 잡은 통화였습니다.',
+      counterpart: '샘플 상대방 C', counterpartText: '샘플 상대방 C', category: '예약', categoryLabel: '🍽️ 예약', partySize: '4명', pickupOrPlace: '홀',
+      callerPhone: '010-0000-0001', specialNote: '', phone: '010-0000-0001',
+      briefParts: ['18:00', '4명', '홀', '📞 010-0000-0001'], briefLine: '18:00 · 4명 · 홀 · 📞 010-0000-0001',
+      smsText: '오늘 18:00 4명 홀 예약 확인차 연락드립니다.', hasBrief: true, sourceLabel: '자동 분석', transcriptCount: 0,
+      checkedCount: 0, registeredCount: 1, reviewCount: 0, playable: false, inRemoved: false,
+      tasks: [
+        mkTask({index: 0, key: 'f5#0', title: '주말 저녁 예약', triggerQuote: '토요일 저녁 6시에 네 명으로 잡아주세요', timestampSec: 0, timeLabel: '0:00',
+          taskDate: ymd(2), taskTime: '18:00', date: ymd(2), time: '18:00', dateLabel: dayLabel(ymd(2), '18:00'), location: '홀',
+          attendeeCount: 4, attendeeText: '4명', deadlineStatus: '확정', status: 'REGISTERED', badge: '등록됨',
+          finalDate: ymd(2), finalTime: '18:00', calendarEventId: 9005, startMillis: new Date(ymd(2) + 'T18:00:00').getTime(),
+          isCalendarTarget: true, canRegisterDirectly: true, needsConfirm: false, registerDate: ymd(2), registerTime: '18:00',
+          buttonLabel: '캘린더 등록', hasPlace: true, note: '캘린더에 자동 등록했습니다.'})
+      ],
+      voiceChecks: [], transcript: []
+    },
+    {
+      // v14.8 같은 번호로 재연락 — 시간 18:00→19:00 · 인원 4명→6명 · 장소 홀→포장
+      fileId: 'f6', displayName: '샘플_통화_6.m4a', callDate: isoToday, durationMs: 58000, durationLabel: '58초',
+      processedAtMs: now - 6000000, callAtMs: now - 6000000, recordedAtMs: now - 6000000, recordedLabel: clipAtLabel(now - 6000000),
+      auto: true, done: true, attempts: 0, error: null, demo: false, summary: '재연락으로 예약 시간을 7시로, 인원을 6명으로, 포장으로 바꾼 통화였습니다.',
+      counterpart: '샘플 상대방 C', counterpartText: '샘플 상대방 C', category: '예약', categoryLabel: '🍽️ 예약', partySize: '6명', pickupOrPlace: '포장',
+      callerPhone: '010-0000-0001', specialNote: '', phone: '010-0000-0001',
+      briefParts: ['19:00', '6명', '포장', '📞 010-0000-0001'], briefLine: '19:00 · 6명 · 포장 · 📞 010-0000-0001',
+      smsText: '오늘 19:00 6명 포장 예약 확인차 연락드립니다.', hasBrief: true, sourceLabel: '자동 분석', transcriptCount: 0,
+      checkedCount: 0, registeredCount: 1, reviewCount: 0, playable: false, inRemoved: false,
+      tasks: [
+        mkTask({index: 0, key: 'f6#0', title: '주말 저녁 예약', triggerQuote: '7시로 바꾸고 여섯 명에 포장으로 해주세요', timestampSec: 0, timeLabel: '0:00',
+          taskDate: ymd(2), taskTime: '19:00', date: ymd(2), time: '19:00', dateLabel: dayLabel(ymd(2), '19:00'), location: '포장',
+          attendeeCount: 6, attendeeText: '6명', deadlineStatus: '확정', status: 'REGISTERED', badge: '등록됨',
+          finalDate: ymd(2), finalTime: '19:00', calendarEventId: 9006, startMillis: new Date(ymd(2) + 'T19:00:00').getTime(),
+          isCalendarTarget: true, canRegisterDirectly: true, needsConfirm: false, registerDate: ymd(2), registerTime: '19:00',
+          buttonLabel: '캘린더 등록', hasPlace: true, note: '캘린더에 자동 등록했습니다.'})
+      ],
+      voiceChecks: [], transcript: []
+    },
+    {
       fileId: 'f2', displayName: '샘플_통화_2.m4a', callDate: ymd(-1), durationMs: 96000, durationLabel: '1분 36초',
       processedAtMs: now - 90000000, callAtMs: now - 90060000, recordedAtMs: now - 90060000, recordedLabel: '12월 18일 (금) 14:30',
       auto: true, done: true, attempts: 0, error: null, demo: false, summary: '견적서를 금요일까지 보내 달라는 업무 지시였습니다.',
@@ -1869,6 +2051,7 @@ window.onBackPressed = function () {
       ]
     }
   ];
+  window.__mockRecords = records; // Playwright 검증용(미리보기 모드에서만 노출)
   const sharedTexts = [
     {id: 'txt_seed_1', title: '음성 2026-12-18', titleText: '음성 2026-12-18', text: '삼성 음성 녹음 대본입니다.\n12월 20일 오후 3시에 미팅 잡기로 했어요.\n캘린더 초대는 내가 보낼게요.', preview: '삼성 음성 녹음 대본입니다. 12월 20일 오후 3시에 미팅 잡기로 했어요. 캘린더 초대는 내가 보낼게요.', lineCount: 3, savedAtMs: now - 80000000, sourceName: 'voice_251218.txt'}
   ];
