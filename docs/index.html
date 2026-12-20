@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>통화AI앱 v14</title>
+<title>통화AI앱 v14.6</title>
 <style>
 :root{
   --bg:#f5f6f8; --card:#ffffff; --line:#e6e8ee; --text:#15181f; --muted:#6b7280;
@@ -33,9 +33,11 @@ input,select,textarea{font-family:inherit;font-size:14px;border:1px solid var(--
 textarea{min-height:90px;resize:vertical;}
 h1,h2,h3,h4{margin:0;}
 #undoBar{position:fixed;top:0;left:0;right:0;z-index:60;display:none;}
-#undoBar.show{display:flex;align-items:center;gap:8px;background:#111827;color:#fff;padding:8px 12px;font-size:12.5px;}
+#undoBar.show{display:flex;align-items:center;gap:8px;background:#111827;color:#fff;padding:calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;font-size:12.5px;}
 #undoBar button{background:#fff;color:#111827;border:0;border-radius:8px;padding:5px 10px;font-size:12px;margin-left:auto;white-space:nowrap;}
-header{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:8px;}
+header{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top, 0px)) 14px 10px;display:flex;align-items:center;gap:8px;}
+body.native-inset header{padding-top:calc(10px + max(env(safe-area-inset-top, 0px), 28px));}
+body.native-inset #undoBar.show{padding-top:calc(8px + max(env(safe-area-inset-top, 0px), 28px));}
 .brand{font-size:17px;font-weight:800;letter-spacing:-.02em;}
 .ver{font-size:10.5px;font-weight:700;color:var(--primary);background:var(--primary-soft);border-radius:999px;padding:2px 7px;margin-left:4px;vertical-align:middle;}
 .hdr-right{margin-left:auto;display:flex;align-items:center;gap:6px;}
@@ -65,7 +67,7 @@ main{padding:10px 12px 16px;}
 .bold{font-weight:700;}
 .title{font-size:15px;font-weight:800;letter-spacing:-.01em;}
 .sub{font-size:12px;color:var(--muted);margin-top:1px;}
-.pill{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#eef0f4;color:#374151;white-space:nowrap;}
+.pill{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#eef0f4;color:#374151;white-space:nowrap;flex-shrink:0;}
 .pill.blue{background:var(--primary-soft);color:#1d4ed8;}
 .pill.orange{background:var(--orange-soft);color:#c2410c;}
 .pill.green{background:var(--green-soft);color:var(--green);}
@@ -85,7 +87,7 @@ main{padding:10px 12px 16px;}
 .sectionTitle{font-size:13px;font-weight:800;color:#374151;margin:12px 2px 6px;display:flex;align-items:center;gap:6px;}
 .sectionTitle .count{font-size:11px;color:var(--muted);font-weight:600;}
 .empty{font-size:12.5px;color:var(--muted);text-align:center;padding:14px 6px;}
-.recording{display:flex;align-items:center;gap:8px;}
+.recording{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
 .recording .name{font-size:13px;font-weight:700;word-break:break-all;}
 pre.out{white-space:pre-wrap;word-break:break-word;background:#f8f9fb;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:inherit;font-size:13px;max-height:420px;overflow:auto;margin:8px 0 0;}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid #f0f1f4;}
@@ -107,14 +109,18 @@ pre.out{white-space:pre-wrap;word-break:break-word;background:#f8f9fb;border:1px
 .overlay{position:fixed;inset:0;z-index:80;background:rgba(17,24,39,.45);display:flex;align-items:flex-end;justify-content:center;}
 .sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:12px 14px 20px;}
 .sheet-head{position:sticky;top:-12px;background:#fff;padding:8px 0 8px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);margin-bottom:8px;z-index:2;}
-.tline{display:flex;gap:7px;align-items:flex-start;padding:7px 6px;border-bottom:1px solid #f1f2f5;border-radius:8px;}
-.tline.hit{background:#fff7d6;}
-.tline .ck{font-size:11px;font-weight:700;color:var(--muted);flex:0 0 42px;padding-top:2px;}
-.tline .sp{flex:0 0 auto;font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 5px;background:var(--primary-soft);color:#1d4ed8;margin-top:1px;}
+.tline{padding:6px 8px 6px 9px;border-bottom:1px solid #eef0f4;border-left:2.5px solid #cbd5e1;border-radius:0 6px 6px 0;margin-bottom:2px;background:#fff;}
+.tline.me{border-left-color:#3b82f6;background:#f8fbff;}
+.tline.other{border-left-color:#f97316;background:#fffcf8;}
+.tline.hit{background:#fff7d6;border-left-color:#eab308;}
+.tline .thead{display:flex;align-items:center;gap:6px;margin-bottom:3px;}
+.tline .ck{font-size:11.5px;font-weight:700;color:#374151;font-variant-numeric:tabular-nums;flex:0 0 auto;}
+.tline .el{font-size:10px;color:#9ca3af;font-variant-numeric:tabular-nums;flex:0 0 auto;}
+.tline .sp{flex:0 0 auto;font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 6px;line-height:1.4;background:var(--primary-soft);color:#1d4ed8;}
 .tline .sp.other{background:var(--orange-soft);color:#c2410c;}
-.tline .tx{flex:1;font-size:13px;word-break:break-word;}
-.tline .ops{display:flex;flex-direction:column;gap:3px;flex:0 0 auto;}
-.tline .ops button{padding:2px 5px;font-size:11px;border-radius:6px;}
+.tline .ops{display:flex;flex-direction:row;align-items:center;gap:4px;margin-left:auto;flex:0 0 auto;}
+.tline .ops button{padding:2px 6px;font-size:11px;line-height:1.25;border-radius:5px;min-height:0;background:#fff;border-color:#e2e8f0;}
+.tline .tx{font-size:13.5px;line-height:1.45;color:#111827;word-break:break-word;padding-left:1px;}
 .field{margin-bottom:8px;}
 .field label{display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:3px;}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
@@ -128,12 +134,17 @@ details.guide summary{font-weight:800;font-size:13px;cursor:pointer;}
 .kw button{border:0;background:transparent;padding:0 2px;color:var(--muted);font-size:14px;line-height:1;}
 .kw.on{background:var(--primary-soft);color:#1d4ed8;}
 code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#f1f2f5;padding:1px 4px;border-radius:4px;}
+a.biglink{display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-weight:800;font-size:14.5px;border-radius:12px;padding:12px 12px;margin-top:8px;border:1.5px solid var(--primary);background:var(--primary);color:#fff;}
+a.biglink:active{transform:scale(.98);}
+a.biglink.sub{background:#fff;color:var(--primary);border-color:var(--line);font-weight:700;font-size:12.5px;padding:8px 10px;margin-top:6px;}
+.clipfile{font-size:15px;font-weight:800;word-break:break-all;}
+.clipmeta{font-size:12.5px;color:var(--muted);margin-top:2px;}
 </style>
 </head>
 <body>
 <div id="undoBar"></div>
 <header>
-  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v14.0</span></div>
+  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v14.6</span></div>
   <div class="hdr-right">
     <span id="providerChip">Gemini</span>
     <button class="icon-btn" data-act="refresh" title="새로고침">⟳</button>
@@ -159,9 +170,25 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#f1f2f5;
    ===================================================================== */
 'use strict';
 
-const WEB_UI_VERSION = '14.0';
+const WEB_UI_VERSION = '14.6';
 const NATIVE = (typeof window.CallBridge !== 'undefined' && window.CallBridge) ? window.CallBridge : (window.__CC_NATIVE__ ? window.CallBridge : null);
+if (NATIVE && document.body) document.body.classList.add('native-inset');
 let MOCK = null;
+// v14.3: 캘린더 일정 링크(https://glpglp-star.github.io/CallContext/?clip=<fileId>&t=<startSec>&at=<callAtMs>)로 열렸을 때
+// 브라우저에서는 앱으로 여는 버튼 + 파일명·시각 복사 카드를 띄운다.
+const APP_PACKAGE = 'com.example.callcontext';
+const CLIP = (() => {
+  try {
+    const q = new URLSearchParams(location.search || '');
+    const clip = (q.get('clip') || q.get('file') || '').trim();
+    if (!clip) return null;
+    return {
+      fileId: clip,
+      t: Math.max(0, parseInt(q.get('t') || '0', 10) || 0),
+      at: Math.max(0, parseInt(q.get('at') || '0', 10) || 0)
+    };
+  } catch (e) { return null; }
+})();
 
 // ───────────────────────── 공통 유틸 ─────────────────────────
 const $ = (sel, root) => (root || document).querySelector(sel);
@@ -203,7 +230,10 @@ const ui = {
   workStart: '',
   workEnd: '',
   workPreset: 'week',
-  reportPreviewOpen: false
+  reportPreviewOpen: false,
+  analyzeQueue: [],
+  clipOpen: !!CLIP,
+  clipInfo: null
 };
 
 // ───────────────────────── 브리지 호출 ─────────────────────────
@@ -237,6 +267,7 @@ function refresh() {
       showToast(msg.text, msg.isError);
     }
   }
+  pumpAnalyzeQueue();
   const undo = res.state && res.state.undo;
   if (undo && (!ui.undo || ui.undo.id !== undo.id)) {
     ui.undo = undo;
@@ -606,7 +637,7 @@ function recentRecordCard(rec) {
       </div>
       ${categoryPill(rec)}
     </div>
-    <div style="margin-top:5px;font-size:13px">${done ? esc(rec.summary || '요약 없음') : `<span class="pill red">분석 실패</span> <span class="small">${esc(rec.error || '')}</span>`}</div>
+    <div style="margin-top:5px;font-size:13px">${done ? esc(rec.summary || '요약 없음') : `<span class="pill red">분석 실패</span>`}</div>
     <div class="row" style="margin-top:5px">${briefBlock(rec)}</div>
     ${tasks ? `<div style="margin-top:6px">${tasks}${more}</div>` : ''}
     <div class="actions">
@@ -631,7 +662,12 @@ function renderRecordings() {
   const st = ui.snap.state || {};
   const prov = (ui.snap.providers || []).find(p => p.selected) || {label:'Gemini', audioSupported:true};
   let html = '';
-  if (st.analysingId) html += `<div class="banner blue">⏳ AI가 분석 중입니다… (${esc(st.analysingId)}) 잠시만 기다려 주세요.</div>`;
+  if (st.analysingId) {
+    const q = ui.analyzeQueue.length ? ` · 대기열 ${ui.analyzeQueue.length}건 예약됨` : '';
+    html += `<div class="banner blue">⏳ AI가 순차 분석 중입니다… (${esc(st.analysingId)})${q}</div>`;
+  } else if (ui.analyzeQueue.length) {
+    html += `<div class="banner blue">⏳ 대기열 ${ui.analyzeQueue.length}건 순차 분석 준비 중…</div>`;
+  }
   if (!st.permissionsGranted) {
     html += `<div class="banner red">권한이 필요합니다: ${esc((st.missingPermissions || []).join(', ') || '녹음 파일·캘린더')}
       <div class="actions"><button class="primary small" data-act="request-permissions">권한 허용</button></div></div>`;
@@ -658,10 +694,13 @@ function renderRecordings() {
   } else {
     recordings.forEach(r => {
       const rec = recMap[r.fileId];
+      const qIdx = ui.analyzeQueue.indexOf(r.fileId);
+      const delKey = `rec:${r.fileId}:del`;
       let stateHtml = '';
       if (r.analysing) stateHtml = `<span class="pill blue">분석 중…</span>`;
+      else if (qIdx >= 0) stateHtml = `<span class="pill blue">⏳ 대기 ${qIdx + 1}번</span>`;
       else if (r.analyzed) stateHtml = `<span class="pill green">✓ 분석됨</span>`;
-      else if (r.failed) stateHtml = `<span class="pill red">분석 실패</span><div class="note">${esc(r.error || '')}</div>`;
+      else if (r.failed) stateHtml = `<span class="pill red">분석 실패</span>`;
       else stateHtml = `<span class="pill">미분석</span>`;
       html += `<div class="card tight">
         <div class="recording">
@@ -672,10 +711,11 @@ function renderRecordings() {
           ${stateHtml}
         </div>
         <div class="actions">
-          <button class="primary small" data-act="analyze" data-id="${esc(r.fileId)}" ${r.analysing ? 'disabled' : ''}>🤖 ${esc(prov.label)}로 분석</button>
+          <button class="primary small" data-act="analyze" data-id="${esc(r.fileId)}" ${(r.analysing || qIdx >= 0) ? 'disabled' : ''}>${qIdx >= 0 ? `⏳ 대기 ${qIdx + 1}번` : `🤖 ${esc(prov.label)}로 분석`}</button>
           ${rec ? `<button class="small" data-act="detail" data-id="${esc(r.fileId)}">📋 대본·상세</button>` : ''}
           ${rec && !rec.done ? `<button class="small warn" data-act="retry" data-id="${esc(r.fileId)}">↻ 재시도</button>` : ''}
           <button class="small" data-act="open-external" data-id="${esc(r.fileId)}">원본 앱으로 열기</button>
+          ${btnArmed(delKey, '🗑️ 목록에서 삭제', '정말 삭제?', 'small danger', `data-act="delete-record" data-id="${esc(r.fileId)}" data-name="${esc(r.displayName)}"`)}
         </div>
       </div>`;
     });
@@ -867,6 +907,10 @@ function renderSettings() {
       <select data-change="setReschedulePolicy">${(st.reschedulePolicies || []).map(p => `<option value="${esc(p.key)}" ${p.key === st.reschedulePolicy ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select>
       <div class="note">${esc(((st.reschedulePolicies || []).find(p => p.key === st.reschedulePolicy) || {}).description || '')}</div>
     </div>
+    ${(() => { const acts = st.calendarLinkActions || [{key:'samsung', label:'삼성 음성 녹음 앱으로 바로 열기', description:'일정 링크를 누르면 파일명·통화 시각을 클립보드에 복사하고 삼성 음성 녹음 앱을 바로 띄웁니다. 삼성 앱이 없으면 통화 맥락 앱에서 그 구간을 재생합니다.'}, {key:'play', label:'통화 맥락 앱에서 바로 재생', description:'일정 링크를 누르면 통화 맥락 앱에서 해당 발언 구간을 바로 재생합니다.'}]; const cur = st.calendarLinkAction || 'samsung'; const curAct = acts.find(a => a.key === cur) || acts[0]; return `<div class="field"><label>캘린더 일정 링크를 눌렀을 때</label>
+      <select data-change="setCalendarLinkAction">${acts.map(a => `<option value="${esc(a.key)}" ${a.key === cur ? 'selected' : ''}>${esc(a.label)}</option>`).join('')}</select>
+      <div class="note">${esc(curAct.description || '')}</div>
+    </div>`; })()}
     <div class="field"><label>저장할 캘린더</label>
       <select data-change="selectCalendar">
         <option value="0" ${!st.selectedCalendarId ? 'selected' : ''}>자동 선택 (구글 기본 → 첫 캘린더)</option>
@@ -960,12 +1004,87 @@ function renderSettings() {
     <div class="actions">${btnArmed('reset-all', '🗑 내 기록 전체 초기화', '정말 모두 지울까요?', 'danger', 'data-act="reset-all"')}</div>
   </div>`;
   html += `<div class="card tight tiny muted">
-    앱 v${esc(b.appVersion || '14.0')} (code ${b.appCode || 16}) · 웹 UI v${esc(b.webUiVersion || WEB_UI_VERSION)} · 브리지 v${b.version || 1}<br>
+    앱 v${esc(b.appVersion || '14.3')} (code ${b.appCode || 18}) · 웹 UI v${esc(b.webUiVersion || WEB_UI_VERSION)} · 브리지 v${b.version || 1}<br>
     웹 주소 <code>${esc(b.webUrl || 'https://glpglp-star.github.io/CallContext/')}</code><br>
     ${b.remoteLoaded ? 'GitHub Pages 최신 화면을 불러왔습니다 (자동 업데이트 ON)' : b.usingFallback ? '로컬 번들(오프라인)로 열었습니다' : '웹 화면을 불러오는 중'}<br>
     앱 재설치 없이 화면·문구·AI 프롬프트가 자동 업데이트됩니다.
   </div>`;
   return html;
+}
+
+// ───────────────────────── v14.3 캘린더 링크 → 앱 클립 카드 ─────────────────────────
+function clipAtLabel(atMs) {
+  if (!atMs || atMs <= 0) return '';
+  const d = new Date(atMs);
+  const days = ['일','월','화','수','목','금','토'];
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]}) ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function clipInfo() {
+  if (!CLIP) return null;
+  const key = CLIP.fileId + ':' + CLIP.at;
+  if (ui.clipInfo && ui.clipInfo._key === key) return ui.clipInfo;
+  let info = null;
+  const res = call('getClipInfo', CLIP.fileId, CLIP.at);
+  if (res && res.ok) info = res;
+  if (!info) {
+    const rec = ((ui.snap && ui.snap.records) || []).find(r => r.fileId === CLIP.fileId);
+    info = {
+      ok: true, fileId: CLIP.fileId,
+      fileName: rec ? rec.displayName : '',
+      callAtMs: (rec && rec.recordedAtMs) || CLIP.at || 0,
+      callAtLabel: rec ? (rec.recordedLabel || clipAtLabel(rec.recordedAtMs)) : clipAtLabel(CLIP.at)
+    };
+  }
+  info._key = key;
+  ui.clipInfo = info;
+  return info;
+}
+function clipCopyText(info) {
+  const name = String((info && info.fileName) || '').trim();
+  const at = String((info && info.callAtLabel) || clipAtLabel(CLIP ? CLIP.at : 0) || '').trim();
+  if (!name && !at) return '녹음 파일';
+  if (!at) return name;
+  if (!name) return '통화 ' + at;
+  return name + ' · 통화 ' + at;
+}
+function copyFallback(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+  } catch (e) {}
+}
+function clipCardHtml() {
+  if (!CLIP || !ui.clipOpen) return '';
+  const info = clipInfo() || {};
+  const fileName = String(info.fileName || '').trim() || ('녹음 파일 (' + CLIP.fileId + ')');
+  const atLabel = String(info.callAtLabel || '').trim();
+  const callAtMs = info.callAtMs || CLIP.at || 0;
+  const query = 'clip=' + encodeURIComponent(CLIP.fileId) + '&t=' + CLIP.t + '&at=' + callAtMs;
+  const webUrl = 'https://glpglp-star.github.io/CallContext/?' + query;
+  const intentUrl = 'intent://glpglp-star.github.io/CallContext/?' + query +
+    '#Intent;scheme=https;package=' + APP_PACKAGE + ';S.browser_fallback_url=' + encodeURIComponent(webUrl) + ';end';
+  const myappUrl = 'myapp://clip?file=' + encodeURIComponent(CLIP.fileId) + '&t=' + CLIP.t;
+  const copyText = clipCopyText(info);
+  const nativePlay = NATIVE ? `<button class="small" data-act="clip-play">▶ 이 앱에서 ${esc(mmss(CLIP.t))}부터 재생</button>` : '';
+  return `<div class="overlay"><div class="sheet" data-modal="clip" style="max-width:420px;border-radius:18px;margin-bottom:80px">
+    <div class="row between"><b>🔊 캘린더에서 연 녹취 구간</b><button class="ghost" data-act="clip-close" aria-label="닫기">✕</button></div>
+    <div class="card tight" style="margin-top:8px">
+      <div class="tiny muted">녹음 파일</div>
+      <div class="clipfile">${esc(fileName)}</div>
+      <div class="clipmeta">${atLabel ? '통화 시각 ' + esc(atLabel) + ' · ' : ''}재생 지점 ${esc(mmss(CLIP.t))}</div>
+    </div>
+    <a class="biglink" href="${esc(intentUrl)}" data-act="clip-open-app">📱 안드로이드 앱으로 열기</a>
+    <div class="note">앱이 열리면 설정된 방식대로 삼성 음성 녹음 앱(기본) 또는 통화 맥락 재생 화면으로 바로 연결됩니다.</div>
+    <a class="biglink sub" href="${esc(myappUrl)}" data-act="clip-open-myapp">myapp:// 로 열기 (앱 직접 호출)</a>
+    <div class="actions" style="margin-top:8px">
+      <button data-act="clip-copy">📋 파일명·시각 복사</button>
+      ${nativePlay}
+      <button data-act="clip-close">닫기</button>
+    </div>
+    <div class="note">복사 문구: <code>${esc(copyText)}</code></div>
+  </div></div>`;
 }
 
 // ───────────────────────── 상세 · 모달 ─────────────────────────
@@ -1016,15 +1135,25 @@ function renderModal() {
     let transHtml = trans.map((line, i) => {
       const hit = fq && fold(line.text).includes(fq);
       const cand = esc(JSON.stringify({id: 'seg_' + line.timestampSec, kind: 'segment', timestampSec: line.timestampSec, text: line.text, title: line.text.slice(0, 30), checked: false}));
-      return `<div class="tline ${hit ? 'hit' : ''}" data-line="${i}">
-        <div class="ck">${esc(line.clock)}</div>
-        <div class="tx"><span class="sp ${line.isMe ? '' : 'other'}">${esc(line.isMe ? '나' : line.speaker)}</span> ${esc(line.text)}</div>
-        <div class="ops">
-          ${rec.durationMs > 0 ? `<button data-act="play" data-id="${esc(rec.fileId)}" data-sec="${line.timestampSec}">🔊</button>` : ''}
-          <button data-act="vc-toggle" data-id="${esc(rec.fileId)}" data-cand="${cand}" title="체크">☑</button>
-          <button data-act="vc-star" data-id="${esc(rec.fileId)}" data-star="1" data-cand="${cand}">☆1</button>
-          <button data-act="vc-star" data-id="${esc(rec.fileId)}" data-star="2" data-cand="${cand}">☆2</button>
+      const baseMs = (rec.callAtMs > 0 ? rec.callAtMs : rec.recordedAtMs) || 0;
+      let absClock = line.clock || '00:00';
+      if (baseMs > 0) {
+        const d = new Date(baseMs + (Number(line.timestampSec) || 0) * 1000);
+        absClock = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+      const elHint = (baseMs > 0 && line.clock) ? `<span class="el">${esc(line.clock)}</span>` : '';
+      return `<div class="tline ${line.isMe ? 'me' : 'other'} ${hit ? 'hit' : ''}" data-line="${i}">
+        <div class="thead">
+          <span class="ck">${esc(absClock)}</span>${elHint}
+          <span class="sp ${line.isMe ? '' : 'other'}">${esc(line.isMe ? '나' : line.speaker)}</span>
+          <div class="ops">
+            ${rec.durationMs > 0 ? `<button data-act="play" data-id="${esc(rec.fileId)}" data-sec="${line.timestampSec}">🔊</button>` : ''}
+            <button data-act="vc-toggle" data-id="${esc(rec.fileId)}" data-cand="${cand}" title="체크">☑</button>
+            <button data-act="vc-star" data-id="${esc(rec.fileId)}" data-star="1" data-cand="${cand}">☆1</button>
+            <button data-act="vc-star" data-id="${esc(rec.fileId)}" data-star="2" data-cand="${cand}">☆2</button>
+          </div>
         </div>
+        <div class="tx">${esc(line.text)}</div>
       </div>`;
     }).join('');
     if (!trans.length) transHtml = `<div class="empty">저장된 대본이 없습니다.${rec.durationMs > 0 ? ' Gemini/OpenAI로 분석하면 전체 대화 대본이 여기에 들어옵니다.' : ''}</div>`;
@@ -1075,6 +1204,7 @@ function renderModal() {
       <div>${transHtml}</div>
     </div></div>`;
   }
+  html += clipCardHtml();
   root.innerHTML = html;
   if (ui.detailId && ui.detailSearch && !ui._detailScrolled) {
     ui._detailScrolled = true;
@@ -1141,6 +1271,7 @@ document.addEventListener('change', (e) => {
   if (change === 'setAuto') { act('setAuto', el.checked); return; }
   if (change === 'setReminder') { act('setReminder', el.checked); return; }
   if (change === 'setReschedulePolicy') { act('setReschedulePolicy', el.value); return; }
+  if (change === 'setCalendarLinkAction') { act('setCalendarLinkAction', el.value); return; }
   if (change === 'selectCalendar') { act('selectCalendar', Number(el.value)); return; }
   if (change === 'setAutoBackup') { act('setAutoBackup', el.checked); return; }
   if (change === 'setAdsRemovedPreview') { act('setAdsRemovedPreview', el.checked); return; }
@@ -1173,6 +1304,32 @@ document.addEventListener('click', (e) => {
   if (actName === 'sched-seg') { ui.schedSeg = el.dataset.seg; renderAll(); return; }
   if (actName === 'clear-search') { ui.search = ''; ui.searchRes = null; ui.draft.search = ''; renderAll(); return; }
   if (actName === 'clear-detail-search') { ui.detailSearch = ''; renderModal(); return; }
+
+  // v14.3 캘린더 링크 클립 카드
+  if (actName === 'clip-open-app') { return; } // <a href="intent://…"> 기본 동작
+  if (actName === 'clip-open-myapp') { return; } // <a href="myapp://…"> 기본 동작
+  if (actName === 'clip-close') {
+    ui.clipOpen = false;
+    try { if (CLIP && history.replaceState) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    renderModal(); return;
+  }
+  if (actName === 'clip-copy') {
+    const text = clipCopyText(clipInfo() || {});
+    if (NATIVE) { act('copyText', text, '통화 맥락'); }
+    else {
+      const done = () => showToast('파일명·통화 시각을 복사했습니다: ' + text);
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(() => { copyFallback(text); done(); });
+        } else { copyFallback(text); done(); }
+      } catch (e) { copyFallback(text); done(); }
+    }
+    return;
+  }
+  if (actName === 'clip-play') {
+    if (CLIP) act('play', CLIP.fileId, CLIP.t);
+    ui.clipOpen = false; renderModal(); return;
+  }
 
   // 일정·업무
   if (actName === 'register') { act('registerReview', id, Number(el.dataset.index)); return; }
@@ -1218,7 +1375,13 @@ document.addEventListener('click', (e) => {
     else { const o = (ui.snap.state || {}).workOutput; if (o) act('shareText', o.text, o.title || '기간 보고서'); }
     return;
   }
-  if (actName === 'delete-record') { armOrRun('rec:' + id + ':del', () => act('deleteRecording', id, name)); return; }
+  if (actName === 'delete-record') {
+    armOrRun('rec:' + id + ':del', () => {
+      ui.analyzeQueue = ui.analyzeQueue.filter(qId => qId !== id);
+      act('deleteRecording', id, name);
+    });
+    return;
+  }
   if (actName === 'retry') { act('retryFailures', id); return; }
   if (actName === 'detail') { openDetail(id); return; }
   if (actName === 'close-detail') { closeDetail(); return; }
@@ -1244,7 +1407,7 @@ document.addEventListener('click', (e) => {
   if (actName === 'open-voice-app') { act('openVoiceRecorderApp'); return; }
   if (actName === 'refresh-recordings') { act('refreshRecordings'); return; }
   if (actName === 'sample-demo') { act('startSampleDemo'); return; }
-  if (actName === 'analyze') { act('analyzeRecording', id, false); showToast('AI 분석을 시작했습니다.', false); return; }
+  if (actName === 'analyze') { enqueueAnalyze(id); return; }
   if (actName === 'analyze-shared-ai') { act('analyzeSharedTextWithAi', id); showToast('텍스트를 AI로 분석합니다.', false); return; }
   if (actName === 'extract-text') { if (id) act('extractScheduleFromSavedText', id); else { act('setSharedText', ui.draft.sharedText || '', ui.draft.sharedFileName || ''); setTimeout(() => act('extractScheduleFromText'), 150); } return; }
   if (actName === 'delete-shared-text') { armOrRun('txt:' + id + ':del', () => act('deleteSharedText', id)); return; }
@@ -1311,6 +1474,35 @@ document.addEventListener('click', (e) => {
   if (actName === 'reset-all') { armOrRun('reset-all', () => act('resetAllRecords')); return; }
 });
 
+// ───────────────────────── 순차 분석 대기열 ─────────────────────────
+function enqueueAnalyze(fileId) {
+  if (!fileId) return;
+  const st = (ui.snap && ui.snap.state) || {};
+  if (st.analysingId === fileId) { showToast('이미 분석 중입니다.', false); return; }
+  if (ui.analyzeQueue.includes(fileId)) { showToast('이미 대기열에 예약되어 있습니다.', false); return; }
+  if (!st.analysingId && ui.analyzeQueue.length === 0) {
+    act('analyzeRecording', fileId, false);
+    showToast('AI 분석을 시작했습니다.', false);
+    return;
+  }
+  ui.analyzeQueue.push(fileId);
+  showToast(`순차 분석 대기열에 예약했습니다 (순번 ${ui.analyzeQueue.length}번)`, false);
+  renderAll();
+}
+
+function pumpAnalyzeQueue() {
+  const st = (ui.snap && ui.snap.state) || {};
+  if (st.analysingId) {
+    // 현재 분석 중인 항목은 대기열에서 제거
+    ui.analyzeQueue = ui.analyzeQueue.filter(fid => fid !== st.analysingId);
+    return;
+  }
+  if (!ui.analyzeQueue.length) return;
+  const nextId = ui.analyzeQueue.shift();
+  const res = call('analyzeRecording', nextId, false);
+  if (res && res.ok) showToast('대기열 다음 녹음 분석을 시작합니다.', false);
+}
+
 // ───────────────────────── 네이티브 → 웹 갱신 훅 ─────────────────────────
 let nativeUpdateTimer = null;
 window.onNativeUpdate = function () {
@@ -1341,13 +1533,13 @@ window.onBackPressed = function () {
   const isoToday = (() => { const d = new Date(); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; })();
   const ymd = (offset) => { const d = new Date(now + offset * 86400000); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
   const transcript1 = [
-    ['나', 0, '여보세요, 홍길동입니다.'], ['상대방', 3, '아 네 안녕하세요, 내일 미팅 건으로 연락드렸어요.'],
+    ['나', 0, '여보세요, 안녕하세요.'], ['상대방', 3, '아 네 안녕하세요, 내일 미팅 건으로 연락드렸어요.'],
     ['나', 12, '화요일에 캘린더 초대 보내줄게요. 전기료 정산은 다음 주에 하죠.'], ['상대방', 20, '네 알겠습니다. 시간은 몇 시가 좋으세요?'],
     ['나', 26, '오후 세 시면 좋겠어요.'], ['상대방', 31, '본사 3층에서 뵙는 걸로 하죠.'], ['나', 36, '네 그렇게 해요.'],
     ['상대방', 41, '참석은 세 분 정도 오십니다.'], ['나', 46, '알겠습니다. 자료는 제가 준비할게요.'],
     ['상대방', 52, '감사합니다. 그럼 내일 3시에 뵙겠습니다.'], ['나', 58, '내일 3시에 본사 3층에서 봬요. 확인 문자도 보내드릴게요.'],
     ['상대방', 66, '네 감사합니다. 좋은 하루 보내세요.'], ['나', 72, '네 감사합니다.'], ['상대방', 75, '전기료 정산은 다음 주에 하죠.'], ['나', 82, '네 그렇게 하죠.'],
-    ['상대방', 90, '예약자 번호는 010-1234-5678입니다.'], ['나', 96, '네 확인했습니다.'],
+    ['상대방', 90, '예약자 번호는 010-0000-0000입니다.'], ['나', 96, '네 확인했습니다.'],
     ['상대방', 103, '아기의자 하나 필요합니다.'], ['나', 110, '네 준비해 두겠습니다.'],
     ['상대방', 118, '그럼 내일 뵙겠습니다.'], ['나', 124, '네 수고하세요.'], ['상대방', 130, '감사합니다.']
   ].map(([sp, t, txt]) => ({speaker: sp, isMe: sp !== '상대방', timestampSec: t, clock: mmss(t), text: txt}));
@@ -1362,12 +1554,12 @@ window.onBackPressed = function () {
 
   const records = [
     {
-      fileId: 'f1', displayName: '통화 홍길동_251219_090000.m4a', callDate: isoToday, durationMs: 185000, durationLabel: '3분 5초',
+      fileId: 'f1', displayName: '샘플_통화_1.m4a', callDate: isoToday, durationMs: 185000, durationLabel: '3분 5초',
       processedAtMs: now - 3600000, callAtMs: now - 4000000, recordedAtMs: now - 4000000, recordedLabel: '12월 19일 (토) 09:00',
       auto: true, done: true, attempts: 0, error: null, demo: false, summary: '내일 3시 미팅과 전기료 정산, 캘린더 초대를 논의했습니다.',
-      counterpart: '홍길동', counterpartText: '홍길동', category: '일정', categoryLabel: '📅 일정', partySize: '3명', pickupOrPlace: '본사 3층',
-      callerPhone: '010-1234-5678', specialNote: '아기의자 필요', phone: '010-1234-5678',
-      briefParts: ['15:00', '3명', '본사 3층', '📞 010-1234-5678'], briefLine: '15:00 · 3명 · 본사 3층 · 📞 010-1234-5678',
+      counterpart: '샘플 상대방 A', counterpartText: '샘플 상대방 A', category: '일정', categoryLabel: '📅 일정', partySize: '3명', pickupOrPlace: '본사 3층',
+      callerPhone: '010-0000-0000', specialNote: '아기의자 필요', phone: '010-0000-0000',
+      briefParts: ['15:00', '3명', '본사 3층', '📞 010-0000-0000'], briefLine: '15:00 · 3명 · 본사 3층 · 📞 010-0000-0000',
       smsText: '오늘 15:00 3명 예약 확인차 연락드립니다.', hasBrief: true, sourceLabel: '자동 분석', transcriptCount: transcript1.length,
       checkedCount: 1, registeredCount: 1, reviewCount: 1, playable: true, inRemoved: false,
       tasks: [
@@ -1382,10 +1574,10 @@ window.onBackPressed = function () {
       transcript: transcript1
     },
     {
-      fileId: 'f2', displayName: '통화 김사장_251218_143000.m4a', callDate: ymd(-1), durationMs: 96000, durationLabel: '1분 36초',
+      fileId: 'f2', displayName: '샘플_통화_2.m4a', callDate: ymd(-1), durationMs: 96000, durationLabel: '1분 36초',
       processedAtMs: now - 90000000, callAtMs: now - 90060000, recordedAtMs: now - 90060000, recordedLabel: '12월 18일 (금) 14:30',
       auto: true, done: true, attempts: 0, error: null, demo: false, summary: '견적서를 금요일까지 보내 달라는 업무 지시였습니다.',
-      counterpart: '김사장', counterpartText: '김사장', category: '일반업무', categoryLabel: '📞 일반 통화', partySize: '', pickupOrPlace: '',
+      counterpart: '샘플 상대방 B', counterpartText: '샘플 상대방 B', category: '일반업무', categoryLabel: '📞 일반 통화', partySize: '', pickupOrPlace: '',
       callerPhone: '', specialNote: '', phone: '', briefParts: [], briefLine: '', smsText: '오늘 예약 확인차 연락드립니다.', hasBrief: false,
       sourceLabel: '자동 분석', transcriptCount: 4, checkedCount: 0, registeredCount: 0, reviewCount: 1, playable: true, inRemoved: false,
       tasks: [
@@ -1394,7 +1586,7 @@ window.onBackPressed = function () {
       ],
       voiceChecks: [],
       transcript: [
-        {speaker: '나', isMe: true, timestampSec: 0, clock: '00:00', text: '여보세요 김사장님.'},
+        {speaker: '나', isMe: true, timestampSec: 0, clock: '00:00', text: '여보세요, 안녕하세요.'},
         {speaker: '상대방', isMe: false, timestampSec: 8, clock: '00:08', text: '네 견적서 부탁드립니다.'},
         {speaker: '상대방', isMe: false, timestampSec: 30, clock: '00:30', text: '견적서 금요일까지 보내주세요.'},
         {speaker: '나', isMe: true, timestampSec: 40, clock: '00:40', text: '네 알겠습니다.'}
@@ -1419,8 +1611,8 @@ window.onBackPressed = function () {
     {id: 'txt_seed_1', title: '음성 2026-12-18', titleText: '음성 2026-12-18', text: '삼성 음성 녹음 대본입니다.\n12월 20일 오후 3시에 미팅 잡기로 했어요.\n캘린더 초대는 내가 보낼게요.', preview: '삼성 음성 녹음 대본입니다. 12월 20일 오후 3시에 미팅 잡기로 했어요. 캘린더 초대는 내가 보낼게요.', lineCount: 3, savedAtMs: now - 80000000, sourceName: 'voice_251218.txt'}
   ];
   const recordings = [
-    {fileId: 'f1', displayName: '통화 홍길동_251219_090000.m4a', durationMs: 185000, durationLabel: '3분 5초', callDate: isoToday, recordedAtText: isoToday + ' (토) 09:00', category: '통화녹음', analysing: false, analyzed: true, failed: false, error: null},
-    {fileId: 'f3', displayName: '통화 박대리_251219_083000.m4a', durationMs: 42000, durationLabel: '42초', callDate: isoToday, recordedAtText: isoToday + ' (토) 08:30', category: '통화녹음', analysing: false, analyzed: false, failed: false, error: null}
+    {fileId: 'f1', displayName: '샘플_통화_1.m4a', durationMs: 185000, durationLabel: '3분 5초', callDate: isoToday, recordedAtText: isoToday + ' (토) 09:00', category: '통화녹음', analysing: false, analyzed: true, failed: false, error: null},
+    {fileId: 'f3', displayName: '샘플_통화_3.m4a', durationMs: 42000, durationLabel: '42초', callDate: isoToday, recordedAtText: isoToday + ' (토) 08:30', category: '통화녹음', analysing: false, analyzed: false, failed: false, error: null}
   ];
   const providers = [
     {id: 'gemini', label: 'Gemini', summary: '오디오(.m4a) 직접 분석 · 전체 대본 · 일정/예약 4요소 · 선제 자료 추천', note: 'Gemini가 오디오를 직접 듣고 전체 대화 대본(화자 구분 + [MM:SS])과 일정·예약 4요소를 한 번에 뽑습니다.', keyHint: 'Google AI Studio에서 무료 발급 (AIza…)', audioSupported: true, hasKey: true, maskedKey: '●●●●1234', selected: true},
@@ -1434,7 +1626,7 @@ window.onBackPressed = function () {
     workOutput: null,
     state: {
       apiKey: 'AIzaSy-mock-key-1234', apiKeyMasked: '●●●●1234', openAiKeyMasked: '없음', claudeKeyMasked: '없음', aiProvider: 'gemini',
-      autoEnabled: true, reminderEnabled: true, reschedulePolicy: 'ask', selectedCalendarId: 1, calendarName: '김동호 구글 · atmglpglp@gmail.com',
+      autoEnabled: true, reminderEnabled: true, reschedulePolicy: 'ask', selectedCalendarId: 1, calendarName: '내 구글 캘린더 · sample@example.com',
       selectedRecordingId: 'f1', analysingId: '', busy: false, sharedText: '', sourceFileName: '',
       usageThisMonth: 3, lastScanLabel: '12월 19일 (토) 08:45', installedAtLabel: '12월 8일 (월) 16:00',
       permissionsGranted: true, missingPermissions: [], adsRemovedPreview: false, proPreview: false, showAds: true, pendingAd: null,
@@ -1444,9 +1636,10 @@ window.onBackPressed = function () {
       lastBackupLabel: '12월 19일 (토) 08:30', backupPlace: 'Download/CallContext/callcontext_key_backup.dat',
       planTitle: '무료 · 내 키로 무제한', keywordLimitLabel: '3개', keywordLimit: 3, message: null, keyTest: null,
       reschedulePolicies: [{key: 'ask', label: '항상 물어보기', description: '등록할 때 기존 일정을 삭제할지 팝업으로 물어봅니다. (기본값)'}, {key: 'auto_replace', label: '자동으로 기존 일정 삭제(교체)', description: '앞으로도 조율이 감지되면 기존 일정을 지우고 새 일정으로 바꿉니다.'}, {key: 'keep_both', label: '둘 다 유지', description: '기존 일정은 그대로 두고 새 일정을 하나 더 넣습니다.'}],
+      calendarLinkAction: 'samsung', calendarLinkActions: [{key: 'samsung', label: '삼성 음성 녹음 앱으로 바로 열기', description: '일정 링크를 누르면 파일명·통화 시각을 클립보드에 복사하고 삼성 음성 녹음 앱을 바로 띄웁니다. 삼성 앱이 없으면 통화 맥락 앱에서 그 구간을 재생합니다.'}, {key: 'play', label: '통화 맥락 앱에서 바로 재생', description: '일정 링크를 누르면 통화 맥락 앱에서 해당 발언 구간을 바로 재생합니다.'}],
       keyStorageLabel: 'AES-256 암호화 저장 (Android Keystore)'
     },
-    calendars: [{id: 1, label: '김동호 구글 · atmglpglp@gmail.com', isGoogle: true, isPrimary: true}],
+    calendars: [{id: 1, label: '내 구글 캘린더 · sample@example.com', isGoogle: true, isPrimary: true}],
     plans: [{tier: 'FREE', title: '무료', price: '₩0', period: '평생', description: '샘플로 체험하고, 내 Gemini API 키를 넣으면 무제한으로 씁니다.', features: ['샘플 통화 1분 체험', '내 API 키로 무제한 분석 (BYOK)', '맞춤 단어 3개']}, {tier: 'AD_FREE', title: '광고 제거 패스', price: '₩2,900', period: '1회 결제', description: '광고만 없앱니다.', features: ['광고 완전 제거', '맞춤 단어 15개'], highlighted: true, badge: '인기'}, {tier: 'PRO', title: 'Pro 구독', price: '₩6,900', period: '월', description: '키 설정 없이 바로 쓰고 아침에 할 일을 받습니다.', features: ['API 키 없이 바로 분석', '맞춤 단어 무제한'], badge: '출시 예정'}],
     filterGuide: {includedFolders: ['Recordings/Call — 삼성 통화녹음', 'Recordings/Voice Recorder — 삼성 음성녹음'], excludedFolders: ['Music', 'Notifications', 'Alarms'], scanRules: ['길이 0인 파일 제외'], extractionRules: [{title: '지시·요청', detail: '보내주세요, 확인해 주세요'}, {title: '핵심 요약 + 전체 대본', detail: '[MM:SS] 초 단위 타임스탬프가 붙은 전체 대화 대본을 받아 적습니다'}], ignoredRules: ['인사·잡담'], vaguePolicy: ['확인해보겠습니다 → 모호함'], promptKeywordLimit: 50}
   };
@@ -1465,7 +1658,7 @@ window.onBackPressed = function () {
     const upcomingKeys = entries.filter(e => e.t.status === 'REGISTERED' && e.t.startMillis >= now - 7200000).map(e => e.t.key);
     return {
       ok: true, now, today: {iso: isoToday, label: '12월 19일 (토)'},
-      bridge: {version: 1, webUiVersion: WEB_UI_VERSION, appVersion: '14.0', appCode: 16, appLabel: '14.0 (mock)', webUrl: 'https://glpglp-star.github.io/CallContext/', remoteLoaded: false, usingFallback: false, lastError: ''},
+      bridge: {version: 1, webUiVersion: WEB_UI_VERSION, appVersion: '14.3', appCode: 18, appLabel: '14.3 (mock)', webUrl: 'https://glpglp-star.github.io/CallContext/', remoteLoaded: false, usingFallback: false, lastError: ''},
       state: Object.assign({}, M.state, {
         undo: (M.undo && Date.now() - M.undo.startedAtMs < 3000) ? Object.assign({}, M.undo, {remainingMs: 3000 - (Date.now() - M.undo.startedAtMs), barText: M.undo.label + ' · 방금 처리 취소'}) : null,
         workOutput: M.workOutput, pendingAd: M.state.pendingAd, keyTest: M.state.keyTest
@@ -1557,6 +1750,8 @@ window.onBackPressed = function () {
     clearProviderKey(id) { const p = providers.find(x => x.id === id); if (p) { p.hasKey = false; p.maskedKey = '없음'; } msg('키를 지웠습니다.'); return ok(); },
     testProviderKey(id, key) { M.state.keyTest = {testing: false, ok: true, provider: id, text: `${id} 키가 정상입니다 (미리보기).`}; return ok(); },
     setAuto(v) { M.state.autoEnabled = v; return ok(); }, setReminder(v) { M.state.reminderEnabled = v; return ok(); }, setReschedulePolicy(k) { M.state.reschedulePolicy = k; return ok(); },
+    setCalendarLinkAction(k) { M.state.calendarLinkAction = (k === 'play' ? 'play' : 'samsung'); msg('캘린더 일정 링크 열기 방식을 바꿨습니다: ' + (M.state.calendarLinkAction === 'play' ? '통화 맥락 앱에서 바로 재생' : '삼성 음성 녹음 앱으로 바로 열기')); return ok(); },
+    getClipInfo(fileId, at) { const r = findRec(fileId); const callAtMs = (at && at > 0) ? at : ((r && (r.recordedAtMs || r.callAtMs)) || 0); return ok({fileId, fileName: r ? r.displayName : '', callAtMs, callAtLabel: (r && r.recordedLabel) ? r.recordedLabel : clipAtLabel(callAtMs)}); },
     setFeature(k, v) { const map = {oneTouch: 'featureOneTouchRegister', fuzzy: 'featureFuzzyMatch', voiceCheck: 'featureVoiceCheck', relatedDocs: 'featureRelatedDocs', workReports: 'featureWorkReports', widgetQuick: 'featureWidgetQuick', overlapAlert: 'featureOverlapAlert'}; if (map[k]) M.state[map[k]] = v; return ok(); },
     addKeyword(w) { if (!M.kw.customs.includes(w)) M.kw.customs.push(w); M.kw.customCount = M.kw.customs.length; msg(`'${w}' 등록 완료`); return ok(); },
     removeKeyword(w) { if (M.kw.preset.includes(w)) M.kw.defaults = M.kw.defaults.filter(x => x !== w); else M.kw.customs = M.kw.customs.filter(x => x !== w); M.kw.defaultCount = M.kw.defaults.length; M.kw.customCount = M.kw.customs.length; return ok(); },
