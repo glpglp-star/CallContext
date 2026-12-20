@@ -1319,6 +1319,8 @@ function renderSettings() {
   html += `<div class="sectionTitle">🔐 권한 · 위젯</div><div class="card tight">
     <div class="row between"><div><b>권한</b><div class="note">${st.permissionsGranted ? '녹음 파일·캘린더 권한 모두 허용됨' : '부족: ' + esc((st.missingPermissions || []).join(', '))}</div></div>
       <button class="small ${st.permissionsGranted ? '' : 'primary'}" data-act="request-permissions">${st.permissionsGranted ? '다시 확인' : '권한 허용'}</button></div>
+    ${st.contactsPermissionGranted === false ? `<div class="row between" style="margin-top:8px"><div><b>📇 연락처 번호 표시</b><div class="note">저장된 연락처로 걸려온 통화도 번호를 보여 줍니다. (기기 안에서만 사용)</div></div>
+      <button class="small" data-act="request-contacts-permission">연락처 권한 허용</button></div>` : ''}
     <div class="row between" style="margin-top:8px"><div><b>홈 화면 위젯</b><div class="note">1×1 ~ 큰 캘린더 크기, 위젯에서 바로 체크·메모 수정</div></div>
       <button class="small" data-act="widget-pin">위젯 추가</button></div>
   </div>`;
@@ -1779,6 +1781,7 @@ document.addEventListener('click', (e) => {
   if (actName === 'pick-audio') { act('pickAudioFile'); showToast('파일 선택기에서 녹음을 고르세요.'); return; }
   if (actName === 'pick-work-folder') { act('pickWorkFolder'); showToast('업무 폴더를 골라 주세요.'); return; }
   if (actName === 'request-permissions') { act('requestPermissions'); return; }
+  if (actName === 'request-contacts-permission') { act('requestContactsPermission'); return; }
   if (actName === 'open-voice-app') { act('openVoiceRecorderApp'); return; }
   if (actName === 'refresh-recordings') { act('refreshRecordings'); return; }
   if (actName === 'sample-demo') { act('startSampleDemo'); return; }
@@ -2080,7 +2083,7 @@ window.onBackPressed = function () {
       autoEnabled: true, reminderEnabled: true, reschedulePolicy: 'ask', selectedCalendarId: 1, calendarName: '내 구글 캘린더 · sample@example.com',
       selectedRecordingId: 'f1', analysingId: '', busy: false, sharedText: '', sourceFileName: '',
       usageThisMonth: 3, lastScanLabel: '12월 19일 (토) 08:45', installedAtLabel: '12월 8일 (월) 16:00',
-      permissionsGranted: true, missingPermissions: [], adsRemovedPreview: false, proPreview: false, showAds: true, pendingAd: null,
+      permissionsGranted: true, missingPermissions: [], contactsPermissionGranted: true, adsRemovedPreview: false, proPreview: false, showAds: true, pendingAd: null,
       keywordLimitHit: false, undo: null, workFolderUri: 'content://mock', workFolderName: '업무 폴더', workGenerating: false, workOutput: null,
       featureOneTouchRegister: true, featureFuzzyMatch: true, featureVoiceCheck: true, featureRelatedDocs: true, featureWorkReports: true,
       featureWidgetQuick: true, featureOverlapAlert: true, keyRepairNote: '', autoBackup: true, lastBackupAtMs: now - 600000,
@@ -2195,7 +2198,7 @@ window.onBackPressed = function () {
     addSchedule(fileId, title, date, time) { const r = findRec(fileId); if (!r) return ok(); r.tasks.push(mkTask({index: r.tasks.length, key: fileId + '#' + r.tasks.length, title, date, time, finalDate: date, finalTime: time, dateLabel: date + ' ' + time, status: 'REGISTERED', badge: '등록됨', timestampSec: 0})); msg('캘린더에 일정을 추가했습니다.'); return ok(); },
     openInCalendar() { return ok(); }, selectCalendar(id) { M.state.selectedCalendarId = id; msg('저장할 캘린더를 바꿨습니다.'); return ok(); },
     openRecordingExternally() { return ok(); }, dial() { return ok(); }, dialPhone(phone) { msg('📞 ' + phone + ' 다이얼러를 엽니다. (미리보기)'); return ok(); }, smsConfirm() { return ok(); }, copyText(text) { try { navigator.clipboard && navigator.clipboard.writeText(text); } catch (e) {} msg('복사했습니다.'); return ok(); }, shareText() { msg('공유 창을 엽니다.'); return ok(); },
-    pickAudioFile() { msg('파일 선택기에서 녹음을 고르세요.'); return ok(); }, pickWorkFolder() { msg('업무 폴더를 골라 주세요.'); return ok(); }, requestPermissions() { msg('권한을 요청합니다.'); return ok(); }, openVoiceRecorderApp() { return ok(); }, refreshRecordings() { return ok(); }, refresh() { return ok(); },
+    pickAudioFile() { msg('파일 선택기에서 녹음을 고르세요.'); return ok(); }, pickWorkFolder() { msg('업무 폴더를 골라 주세요.'); return ok(); }, requestPermissions() { msg('권한을 요청합니다.'); return ok(); }, requestContactsPermission() { msg('연락처 권한을 요청합니다.'); return ok(); }, hasContactsPermission() { return true; }, openVoiceRecorderApp() { return ok(); }, refreshRecordings() { return ok(); }, refresh() { return ok(); },
     selectAiProvider(id) { M.state.aiProvider = id; msg('AI 제공자를 바꿨습니다.'); return ok(); },
     saveProviderKey(id, key) { const p = providers.find(x => x.id === id); if (p) { p.hasKey = true; p.maskedKey = '●●●●' + key.slice(-4); } msg('API 키를 저장했습니다.'); return ok(); },
     clearProviderKey(id) { const p = providers.find(x => x.id === id); if (p) { p.hasKey = false; p.maskedKey = '없음'; } msg('키를 지웠습니다.'); return ok(); },
