@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>통화AI앱 v14.2</title>
+<title>통화AI앱 v14.5</title>
 <style>
 :root{
   --bg:#f5f6f8; --card:#ffffff; --line:#e6e8ee; --text:#15181f; --muted:#6b7280;
@@ -33,9 +33,11 @@ input,select,textarea{font-family:inherit;font-size:14px;border:1px solid var(--
 textarea{min-height:90px;resize:vertical;}
 h1,h2,h3,h4{margin:0;}
 #undoBar{position:fixed;top:0;left:0;right:0;z-index:60;display:none;}
-#undoBar.show{display:flex;align-items:center;gap:8px;background:#111827;color:#fff;padding:8px 12px;font-size:12.5px;}
+#undoBar.show{display:flex;align-items:center;gap:8px;background:#111827;color:#fff;padding:calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;font-size:12.5px;}
 #undoBar button{background:#fff;color:#111827;border:0;border-radius:8px;padding:5px 10px;font-size:12px;margin-left:auto;white-space:nowrap;}
-header{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:8px;}
+header{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top, 0px)) 14px 10px;display:flex;align-items:center;gap:8px;}
+body.native-inset header{padding-top:calc(10px + max(env(safe-area-inset-top, 0px), 28px));}
+body.native-inset #undoBar.show{padding-top:calc(8px + max(env(safe-area-inset-top, 0px), 28px));}
 .brand{font-size:17px;font-weight:800;letter-spacing:-.02em;}
 .ver{font-size:10.5px;font-weight:700;color:var(--primary);background:var(--primary-soft);border-radius:999px;padding:2px 7px;margin-left:4px;vertical-align:middle;}
 .hdr-right{margin-left:auto;display:flex;align-items:center;gap:6px;}
@@ -65,7 +67,7 @@ main{padding:10px 12px 16px;}
 .bold{font-weight:700;}
 .title{font-size:15px;font-weight:800;letter-spacing:-.01em;}
 .sub{font-size:12px;color:var(--muted);margin-top:1px;}
-.pill{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#eef0f4;color:#374151;white-space:nowrap;}
+.pill{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#eef0f4;color:#374151;white-space:nowrap;flex-shrink:0;}
 .pill.blue{background:var(--primary-soft);color:#1d4ed8;}
 .pill.orange{background:var(--orange-soft);color:#c2410c;}
 .pill.green{background:var(--green-soft);color:var(--green);}
@@ -85,7 +87,7 @@ main{padding:10px 12px 16px;}
 .sectionTitle{font-size:13px;font-weight:800;color:#374151;margin:12px 2px 6px;display:flex;align-items:center;gap:6px;}
 .sectionTitle .count{font-size:11px;color:var(--muted);font-weight:600;}
 .empty{font-size:12.5px;color:var(--muted);text-align:center;padding:14px 6px;}
-.recording{display:flex;align-items:center;gap:8px;}
+.recording{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
 .recording .name{font-size:13px;font-weight:700;word-break:break-all;}
 pre.out{white-space:pre-wrap;word-break:break-word;background:#f8f9fb;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:inherit;font-size:13px;max-height:420px;overflow:auto;margin:8px 0 0;}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid #f0f1f4;}
@@ -142,7 +144,7 @@ a.biglink.sub{background:#fff;color:var(--primary);border-color:var(--line);font
 <body>
 <div id="undoBar"></div>
 <header>
-  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v14.4</span></div>
+  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v14.5</span></div>
   <div class="hdr-right">
     <span id="providerChip">Gemini</span>
     <button class="icon-btn" data-act="refresh" title="새로고침">⟳</button>
@@ -168,8 +170,9 @@ a.biglink.sub{background:#fff;color:var(--primary);border-color:var(--line);font
    ===================================================================== */
 'use strict';
 
-const WEB_UI_VERSION = '14.4';
+const WEB_UI_VERSION = '14.5';
 const NATIVE = (typeof window.CallBridge !== 'undefined' && window.CallBridge) ? window.CallBridge : (window.__CC_NATIVE__ ? window.CallBridge : null);
+if (NATIVE && document.body) document.body.classList.add('native-inset');
 let MOCK = null;
 // v14.3: 캘린더 일정 링크(https://glpglp-star.github.io/CallContext/?clip=<fileId>&t=<startSec>&at=<callAtMs>)로 열렸을 때
 // 브라우저에서는 앱으로 여는 버튼 + 파일명·시각 복사 카드를 띄운다.
@@ -634,7 +637,7 @@ function recentRecordCard(rec) {
       </div>
       ${categoryPill(rec)}
     </div>
-    <div style="margin-top:5px;font-size:13px">${done ? esc(rec.summary || '요약 없음') : `<span class="pill red">분석 실패</span> <span class="small">${esc(rec.error || '')}</span>`}</div>
+    <div style="margin-top:5px;font-size:13px">${done ? esc(rec.summary || '요약 없음') : `<span class="pill red">분석 실패</span>`}</div>
     <div class="row" style="margin-top:5px">${briefBlock(rec)}</div>
     ${tasks ? `<div style="margin-top:6px">${tasks}${more}</div>` : ''}
     <div class="actions">
@@ -696,7 +699,7 @@ function renderRecordings() {
       if (r.analysing) stateHtml = `<span class="pill blue">분석 중…</span>`;
       else if (qIdx >= 0) stateHtml = `<span class="pill blue">⏳ 대기 ${qIdx + 1}번</span>`;
       else if (r.analyzed) stateHtml = `<span class="pill green">✓ 분석됨</span>`;
-      else if (r.failed) stateHtml = `<span class="pill red">분석 실패</span><div class="note">${esc(r.error || '')}</div>`;
+      else if (r.failed) stateHtml = `<span class="pill red">분석 실패</span>`;
       else stateHtml = `<span class="pill">미분석</span>`;
       html += `<div class="card tight">
         <div class="recording">
