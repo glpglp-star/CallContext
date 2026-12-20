@@ -1609,9 +1609,15 @@ document.addEventListener('click', (e) => {
   if (actName === 'open-external') { act('openRecordingExternally', id); return; }
   if (actName === 'dialPhone' || actName === 'dial') {
     const phone = el.dataset.phone || '';
+    if (NATIVE) {
+      // v14.5: CallBridge.dialPhone(ACTION_DIAL) 우선, 없으면 v14.4의 dial로 폴백한다.
+      // 둘 다 없는 아주 오래된 앱이면 preventDefault하지 않고 <a href="tel:..."> 기본 동작(WebView tel: 가로채기)에 맡긴다.
+      if (typeof NATIVE.dialPhone === 'function') { e.preventDefault(); act('dialPhone', phone); return; }
+      if (typeof NATIVE.dial === 'function') { e.preventDefault(); act('dial', phone); return; }
+      return;
+    }
     e.preventDefault();
-    if (NATIVE) act(typeof NATIVE.dialPhone === 'function' ? 'dialPhone' : 'dial', phone);
-    else act('dialPhone', phone);
+    act('dialPhone', phone);
     return;
   }
   if (actName === 'sms') { act('smsConfirm', id); return; }
