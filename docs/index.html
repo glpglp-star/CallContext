@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>통화AI앱 v14.8</title>
+<title>통화AI앱 v14.9</title>
 <style>
 :root{
   --bg:#f5f6f8; --card:#ffffff; --line:#e6e8ee; --text:#15181f; --muted:#6b7280;
@@ -151,8 +151,7 @@ a.phoneLink:active{transform:scale(.98);}
 button.pill.regularBadge{border:0;cursor:pointer;font-family:inherit;line-height:1.5;}
 button.pill.regularBadge:active{transform:scale(.98);}
 .histItem{cursor:pointer;}
-/* v14.8: 번호 메인 헤더 · 재연락 변경 감지(Diff) */
-.phoneMain{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;}
+/* v14.8: 번호 메인 헤더 · 재연락 변경 감지(Diff) */.phoneMain{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;}
 .phoneMain .ph{font-size:15px;font-weight:800;letter-spacing:-.01em;color:#1d4ed8;text-decoration:none;line-height:1.3;}
 .phoneMain .ph:active{transform:scale(.98);}
 .phoneMain .nm{font-size:11.5px;color:var(--muted);font-weight:600;}
@@ -166,12 +165,23 @@ button.pill.regularBadge:active{transform:scale(.98);}
 .changeLine b{color:#c2410c;font-weight:800;}
 .diffTags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}
 .diffTag{font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;background:#fff1e6;color:#c2410c;border:1px solid #fed7aa;white-space:nowrap;}
+/* v14.9: 일일 예약 합계 · 예약 취소 기록 */
+.resSummary{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 9px;padding:8px 11px;border:1px solid #bfd3ff;border-radius:12px;background:var(--primary-soft);color:#1d4ed8;font-size:12.5px;font-weight:800;line-height:1.35;}
+.resSummary .sub{font-size:11.5px;font-weight:600;color:#4b5563;}
+.dateHeader{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:13px 2px 6px;font-size:13px;font-weight:800;color:#374151;}
+.dateHeader .resBadge{margin-left:auto;font-size:11px;font-weight:800;color:#1d4ed8;background:var(--primary-soft);border:1px solid #cfe0ff;border-radius:999px;padding:2px 8px;white-space:nowrap;}
+.dateHeader .count{font-size:11px;color:var(--muted);font-weight:600;}
+.cancelledTask{opacity:.64;}
+.cancelledTask .title{text-decoration:line-through;text-decoration-color:#9ca3af;}
+.pill.cancelBadge{background:var(--red-soft);color:var(--red);border:1px solid #f3b4b4;}
+.pill.doneBadge{background:var(--green-soft);color:var(--green);border:1px solid #bfe3cb;}
+.cancelNote{color:var(--red);font-weight:700;}
 </style>
 </head>
 <body>
 <div id="undoBar"></div>
 <header>
-  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v14.8</span></div>
+  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v14.9</span></div>
   <div class="hdr-right">
     <span id="providerChip">Gemini</span>
     <button class="icon-btn" data-act="refresh" title="새로고침">⟳</button>
@@ -197,7 +207,7 @@ button.pill.regularBadge:active{transform:scale(.98);}
    ===================================================================== */
 'use strict';
 
-const WEB_UI_VERSION = '14.8';
+const WEB_UI_VERSION = '14.9';
 const NATIVE = (typeof window.CallBridge !== 'undefined' && window.CallBridge) ? window.CallBridge : (window.__CC_NATIVE__ ? window.CallBridge : null);
 if (NATIVE && document.body) document.body.classList.add('native-inset');
 let MOCK = null;
@@ -262,6 +272,114 @@ function phoneLineHtml(phone) {
 }
 function phonePill(phone) { return phoneLineHtml(phone); }
 
+// ───────────────────────── v14.9: 일일 예약 합계 · 예약 취소 ─────────────────────────
+// 활성 예약 = 취소되지 않았고 캘린더에 등록된(예약 완료) 일정.
+// 인원은 task.attendeeCount → attendeeText → record.partySize 순으로 센다(인원 미정은 따로 표시).
+function parseGuestCount(raw) {
+  const v = String(raw == null ? '' : raw).trim();
+  if (!v) return 0;
+  const m = v.match(/(\d{1,3})\s*(명|분|인|팀)?/);
+  if (m) { const n = parseInt(m[1], 10); if (n >= 1 && n <= 999) return n; }
+  const ko = {한: 1, 두: 2, 세: 3, 네: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 열: 10};
+  for (const k of Object.keys(ko)) {
+    if (v.indexOf(k) === 0 && /(명|분|인)/.test(v)) return ko[k];
+  }
+  return 0;
+}
+function taskDateStr(t) {
+  const d = (t && (t.finalDate || t.date)) || '';
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? String(d) : '';
+}
+function safeTaskIndex(t) {
+  if (t && t.index != null) return Number(t.index);
+  const k = t && t.key ? String(t.key).split('#') : [];
+  return k.length > 1 ? Number(k[1]) : 0;
+}
+function reservationSummaryForRecords(recs, dateStr) {
+  let teams = 0, guests = 0, unknown = 0, cancelled = 0;
+  (recs || []).forEach(rec => {
+    let recordPartyUsed = false;
+    (rec.tasks || []).forEach(t => {
+      if (!t || taskDateStr(t) !== dateStr) return;
+      if (t.cancelled) { cancelled += 1; return; }
+      if (t.status !== 'REGISTERED') return;
+      teams += 1;
+      let g = (t.attendeeCount != null && Number(t.attendeeCount) >= 1 && Number(t.attendeeCount) <= 999)
+        ? Number(t.attendeeCount) : parseGuestCount(t.attendeeText);
+      if (!g && !recordPartyUsed) { g = parseGuestCount(rec.partySize); if (g) recordPartyUsed = true; }
+      if (g > 0) guests += g; else unknown += 1;
+    });
+  });
+  return {teams, guests, unknown, cancelled};
+}
+function todayIso() {
+  if (ui.snap && ui.snap.today && ui.snap.today.iso) return ui.snap.today.iso;
+  const d = new Date(); const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function reservationSummaryForDate(dateStr) {
+  return reservationSummaryForRecords((ui.snap && ui.snap.records) || [], dateStr);
+}
+function reservationBadgeText(s) {
+  let out = `${s.teams}팀 · ${s.guests}명`;
+  if (s.unknown > 0) out += ` · 인원 미정 ${s.unknown}팀`;
+  if (s.cancelled > 0) out += ` · 취소 ${s.cancelled}팀`;
+  return out;
+}
+function todaySummaryLine() {
+  const s = reservationSummaryForDate(todayIso());
+  let out = '📅 ';
+  if (s.teams === 0) out += '오늘 예약 없음'; else out += `오늘 예약 총 ${s.teams}팀 · ${s.guests}명`;
+  if (s.teams > 0 && s.unknown > 0) out += ` · 인원 미정 ${s.unknown}팀`;
+  if (s.cancelled > 0) out += ` · 취소 ${s.cancelled}팀`;
+  return out;
+}
+function dateSectionLabel(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  if (isNaN(d.getTime())) return dateStr;
+  const wd = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+  const base = `${d.getMonth() + 1}월 ${d.getDate()}일 (${wd})`;
+  return dateStr === todayIso() ? `${base} · 오늘` : base;
+}
+function cancelBridgeAvailable() {
+  return !!((NATIVE && typeof NATIVE.cancelReservation === 'function') || (MOCK && typeof MOCK.cancelReservation === 'function'));
+}
+// 구버전 앱(브리지에 cancelReservation 없음)에서도 취소/복구가 바로 동작하도록 localStorage에 기록한다.
+function _localCancelMap() {
+  try { return JSON.parse(localStorage.getItem('cc_cancel_overrides_v149') || '{}') || {}; } catch (e) { return {}; }
+}
+function _saveLocalCancelMap(map) {
+  try { localStorage.setItem('cc_cancel_overrides_v149', JSON.stringify(map)); } catch (e) {}
+}
+function _applyLocalCancelOverrides(snap) {
+  if (!snap || cancelBridgeAvailable()) return;
+  const map = _localCancelMap();
+  if (!Object.keys(map).length) return;
+  (snap.records || []).forEach(rec => (rec.tasks || []).forEach(t => {
+    const o = map[rec.fileId + '#' + safeTaskIndex(t)];
+    if (!o) return;
+    t.cancelled = !!o.cancelled;
+    t.cancelledAtMs = o.cancelledAtMs || 0;
+    t.cancelReason = o.cancelReason || '';
+  }));
+}
+function doCancelReservation(fileId, index, reason) {
+  if (cancelBridgeAvailable()) { act('cancelReservation', fileId, index, reason || ''); return; }
+  const map = _localCancelMap();
+  map[fileId + '#' + index] = {cancelled: true, cancelledAtMs: Date.now(), cancelReason: reason || ''};
+  _saveLocalCancelMap(map);
+  showToast('예약을 취소했습니다. (구버전 앱 연결: 이 기기에만 기록)');
+  refresh();
+}
+function doRestoreReservation(fileId, index) {
+  if (cancelBridgeAvailable()) { act('restoreReservation', fileId, index); return; }
+  const map = _localCancelMap();
+  delete map[fileId + '#' + index];
+  _saveLocalCancelMap(map);
+  showToast('예약 취소를 복구했습니다.');
+  refresh();
+}
+
 // ───────────────────────── v14.5: 단골 · 누적 통화/예약 이력 ─────────────────────────
 // 기존 calls 데이터만으로 동작한다(APK 재설치 없이 웹 UI만 올리면 바로 보임).
 // 전화번호 숫자 우선 그룹핑, 번호가 없으면 상대 이름으로 그룹핑한다.
@@ -305,7 +423,7 @@ function _truncText(s, n) {
   return t.length > n ? t.slice(0, Math.max(1, n - 1)) + '…' : t;
 }
 function _recordSnapshot(rec) {
-  const tasks = ((rec && rec.tasks) || []).filter(t => t && t.status !== 'DISMISSED');
+  const tasks = ((rec && rec.tasks) || []).filter(t => t && t.status !== 'DISMISSED' && !t.cancelled);
   const t = tasks.find(x => x.reschedule) || tasks.find(x => x.date || x.time || (x.dateLabel && x.dateLabel !== '일시 미정')) || tasks[0] || null;
   const rawDateLabel = (t && t.dateLabel) || '';
   const partyRaw = (t && (t.attendeeText || ((t.attendeeCount != null && t.attendeeCount !== '') ? (String(t.attendeeCount) + '명') : ''))) || (rec && rec.partySize) || '';
@@ -470,7 +588,7 @@ function historySheetHtml() {
     const rd = (h.recordDiff || {})[r.fileId] || null;
     if (e.type === 'call') {
       const when = r.recordedLabel || clipAtLabel(e.ms) || r.callDate || '날짜 미상';
-      const bk = (r.tasks || []).filter(t => t.status !== 'DISMISSED' && _histTaskHasWhen(t)).map(t => esc(t.dateLabel || '')).filter(Boolean);
+      const bk = (r.tasks || []).filter(t => t.status !== 'DISMISSED' && _histTaskHasWhen(t)).map(t => esc(t.dateLabel || '') + (t.cancelled ? ' [취소됨]' : '')).filter(Boolean);
       const changed = !!(rd && rd.changed);
       return `<div class="card tight histItem" data-act="history-open-record" data-id="${esc(r.fileId)}" data-hist-rec="${esc(r.fileId)}">
         <div class="row between"><b class="small">📞 전화 ${changed ? '<span class="pill orange changeBadge">🔄 변경됨</span>' : ''}</b><span class="tiny muted">${esc(when)}${r.durationLabel ? ' · ' + esc(r.durationLabel) : ''}</span></div>
@@ -481,14 +599,31 @@ function historySheetHtml() {
       </div>`;
     }
     const t = e.task;
-    const st = t.status === 'REGISTERED' ? '<span class="pill green">✓ 등록됨</span>' : (t.status === 'NEEDS_REVIEW' ? '<span class="pill yellow">확인 필요</span>' : '');
-    const meta = [t.attendeeText || r.partySize, t.location].filter(Boolean).join(' · ');
+    const tCancelled = !!t.cancelled;
+    const tIdx = safeTaskIndex(t);
+    const st = tCancelled ? '<span class="pill cancelBadge">❌ 취소됨</span>'
+      : (t.status === 'REGISTERED' ? '<span class="pill green">✓ 등록됨</span>' : (t.status === 'NEEDS_REVIEW' ? '<span class="pill yellow">확인 필요</span>' : ''));
+    const meta = [t.attendeeText || (t.attendeeCount != null ? (t.attendeeCount + '명') : ''), t.location].filter(Boolean).join(' · ');
     const tDiffs = (rd && rd.changed && rd.taskKey && t.key === rd.taskKey) ? rd.diffs : [];
-    return `<div class="card tight histItem" data-act="history-open-record" data-id="${esc(r.fileId)}" data-hist-book="${esc(t.key || '')}">
-      <div class="row between"><b class="small">📅 예약 · ${esc(t.title || '일정')} ${tDiffs.length ? '<span class="pill orange changeBadge">🔄 변경됨</span>' : ''}</b>${st}</div>
+    const tDoneKeys = (ui.snap && ui.snap.doneTaskKeys) || [];
+    const tDone = tDoneKeys.indexOf(t.key || `${r.fileId}#${tIdx}`) >= 0;
+    let histActions = '';
+    if (t.status === 'REGISTERED') {
+      if (tCancelled) {
+        histActions = `<div class="actions"><button class="small good" data-act="restore-reservation" data-id="${esc(r.fileId)}" data-index="${tIdx}">↩ 취소 복구</button></div>`;
+      } else {
+        histActions = `<div class="actions">
+          <button class="small ${tDone ? 'good' : ''}" data-act="toggle-task-done" data-id="${esc(r.fileId)}" data-index="${tIdx}">${tDone ? '↺ 완료 해제' : '✓ 완료 체크'}</button>
+          ${btnArmed((t.key || `${r.fileId}#${tIdx}`) + ':cancel', '❌ 예약 취소', '정말 취소?', 'small danger', `data-act="cancel-reservation" data-id="${esc(r.fileId)}" data-index="${tIdx}"`)}
+        </div>`;
+      }
+    }
+    return `<div class="card tight histItem${tCancelled ? ' cancelledTask' : ''}" data-act="history-open-record" data-id="${esc(r.fileId)}" data-hist-book="${esc(t.key || '')}">
+      <div class="row between"><b class="small">📅 예약${tCancelled ? ' [취소됨]' : ''} · ${esc(t.title || '일정')} ${tDiffs.length ? '<span class="pill orange changeBadge">🔄 변경됨</span>' : ''}</b>${st}</div>
       <div class="small" style="margin-top:3px">${esc(t.dateLabel || '일시 미정')}${meta ? ' · ' + esc(meta) : ''}</div>
       ${tDiffs.length ? diffTagsHtml(tDiffs) : ''}
-      ${t.note ? `<div class="note">${esc(t.note)}</div>` : ''}
+      ${tCancelled ? `<div class="note cancelNote">❌ 예약 취소됨${t.cancelledLabel ? ' · ' + esc(t.cancelledLabel) : ''}</div>` : (t.note ? `<div class="note">${esc(t.note)}</div>` : '')}
+      ${histActions}
       <div class="note">눌러서 대본·상세 보기 →</div>
     </div>`;
   }).join('');
@@ -568,6 +703,7 @@ function refresh() {
   if (!res || !res.ok) { showToast('상태를 불러오지 못했습니다: ' + (res && res.error || ''), true); return; }
   ui.snap = res;
   ui.mock = !NATIVE;
+  _applyLocalCancelOverrides(ui.snap);
   const msg = res.state && res.state.message;
   if (msg) {
     if (ui.lastMessageId === null) ui.lastMessageId = msg.id;
@@ -768,6 +904,7 @@ function categoryPill(rec) {
   return `<span class="pill ${cls}">${esc(rec.categoryLabel || '📞 일반 통화')}</span>`;
 }
 function statusPill(task) {
+  if (task.cancelled) return `<span class="pill cancelBadge">❌ 취소됨</span>`;
   if (task.status === 'REGISTERED') return `<span class="pill green">✓ 등록됨</span>`;
   if (task.status === 'DISMISSED') return `<span class="pill">제외됨</span>`;
   if (task.reschedule) return `<span class="pill red">🔁 미팅 조율</span>`;
@@ -792,6 +929,11 @@ function taskCardCore(rec, task, opts) {
   const o = opts || {};
   const key = task.key;
   const rkey = `${key}:del`;
+  const cancelled = !!task.cancelled;
+  const idx = safeTaskIndex(task);
+  const doneKeys = (ui.snap && ui.snap.doneTaskKeys) || [];
+  const isDone = doneKeys.indexOf(key || `${rec.fileId}#${idx}`) >= 0;
+  const attendeeLabel = task.attendeeText || (task.attendeeCount != null && task.attendeeCount !== '' ? (task.attendeeCount + '명') : '');
   let actionHtml = '';
   const res = task.reschedule;
   if (res) {
@@ -820,8 +962,14 @@ function taskCardCore(rec, task, opts) {
     }
     actionHtml += btnArmed(key + ':done', '✓ 확인 완료', '정말 완료?', '', `data-act="dismiss" data-id="${esc(rec.fileId)}" data-index="${task.index}"`);
   } else if (task.status === 'REGISTERED') {
-    actionHtml += btnArmed(key + ':unreg', '✓ 등록됨 · 등록 취소', '정말 취소?', '', `data-act="toggle-calendar" data-id="${esc(rec.fileId)}" data-index="${task.index}" data-checked="0"`);
-    actionHtml += `<button class="small" data-act="open-calendar" data-id="${esc(rec.fileId)}" data-index="${task.index}">📆 캘린더에서 열기</button>`;
+    if (cancelled) {
+      actionHtml += `<button class="small good" data-act="restore-reservation" data-id="${esc(rec.fileId)}" data-index="${idx}">↩ 취소 복구</button>`;
+    } else {
+      actionHtml += `<button class="small ${isDone ? 'good' : ''}" data-act="toggle-task-done" data-id="${esc(rec.fileId)}" data-index="${idx}">${isDone ? '↺ 완료 해제' : '✓ 완료 체크'}</button>`;
+      actionHtml += btnArmed(key + ':cancel', '❌ 예약 취소', '정말 취소?', 'danger', `data-act="cancel-reservation" data-id="${esc(rec.fileId)}" data-index="${idx}"`);
+      actionHtml += btnArmed(key + ':unreg', '✓ 등록됨 · 등록 취소', '정말 취소?', '', `data-act="toggle-calendar" data-id="${esc(rec.fileId)}" data-index="${task.index}" data-checked="0"`);
+      actionHtml += `<button class="small" data-act="open-calendar" data-id="${esc(rec.fileId)}" data-index="${task.index}">📆 캘린더에서 열기</button>`;
+    }
   } else if (task.status === 'DISMISSED') {
     if (task.date && task.time) {
       actionHtml += `<button class="small" data-act="toggle-calendar" data-id="${esc(rec.fileId)}" data-index="${task.index}" data-checked="1">↩ 다시 등록</button>`;
@@ -833,18 +981,21 @@ function taskCardCore(rec, task, opts) {
   const delBtn = o.noDelete ? '' : btnArmed(rkey, '🗑️ 목록에서 삭제', '정말 삭제?', 'danger', `data-act="delete-record" data-id="${esc(rec.fileId)}" data-name="${esc(rec.displayName)}"`);
   const detailBtn = o.noDetail ? '' : `<button data-act="detail" data-id="${esc(rec.fileId)}">📋 대본·상세</button>`;
   return `
+    <div class="taskCore${cancelled ? ' cancelledTask' : ''}">
     <div class="row between" style="align-items:flex-start">
       <div class="grow">
-        <div class="title">${esc(task.title)} ${statusPill(task)} ${task.isLatestCall ? '<span class="pill red">★ 최신 통화</span>' : ''} ${regularBadge(rec)}</div>
-        <div class="sub">${esc(task.dateLabel || '일시 미정')}${task.location ? ' · ' + esc(task.location) : ''}${task.attendeeText ? ' · ' + esc(task.attendeeText) : ''}</div>
+        <div class="title">${esc(task.title)} ${statusPill(task)} ${isDone ? '<span class="pill doneBadge">✓ 완료</span>' : ''} ${task.isLatestCall ? '<span class="pill red">★ 최신 통화</span>' : ''} ${regularBadge(rec)}</div>
+        <div class="sub">${esc(task.dateLabel || '일시 미정')}${task.location ? ' · ' + esc(task.location) : ''}${attendeeLabel ? ' · ' + esc(attendeeLabel) : ''}</div>
         ${o.noPhoneLine ? '' : `<div style="margin-top:4px">${phoneMainHtml(rec)}</div>`}
       </div>
     </div>
     ${changeBadgeHtml(rec, task)}
     ${task.triggerQuote ? `<div class="quote">“${esc(task.triggerQuote)}” <span class="muted tiny">${esc(task.timeLabel || '')}</span></div>` : ''}
     ${task.note ? `<div class="note">${esc(task.note)}</div>` : ''}
+    ${cancelled ? `<div class="note cancelNote">❌ 예약 취소됨${task.cancelledLabel ? ' · ' + esc(task.cancelledLabel) : ''}${task.cancelReason ? ' · ' + esc(task.cancelReason) : ''}</div>` : ''}
     ${actionHtml ? `<div class="actions">${actionHtml}</div>` : ''}
-    <div class="actions">${playBtn}${detailBtn}${delBtn}</div>`;
+    <div class="actions">${playBtn}${detailBtn}${delBtn}</div>
+    </div>`;
 }
 
 function queueCard(item) {
@@ -905,6 +1056,8 @@ function renderHome() {
   const h = ui.snap.home || {};
   const checks = ui.snap.checks || {};
   let html = renderSummary();
+  // v14.9: 홈 상단 일일 예약 합계 띠(활성 팀·인원·취소 건수)
+  html += `<div class="resSummary" id="homeResSummary" data-res-today="1">${esc(todaySummaryLine())}</div>`;
   html += `
     <div class="searchbox">
       <input id="searchInput" data-input="search" placeholder="🔎 통화 내용·전체 대본 문구 검색 (예: 갤린더)" value="${esc(ui.draft.search != null ? ui.draft.search : ui.search)}" autocomplete="off">
@@ -969,7 +1122,7 @@ function checkCard(c) {
 function recentRecordCard(rec) {
   const key = `rec:${rec.fileId}:del`;
   const done = rec.done;
-  const tasks = (rec.tasks || []).slice(0, 3).map(t => `<div class="small">${t.status === 'REGISTERED' ? '✅' : t.status === 'DISMISSED' ? '⚪' : '🟠'} ${esc(t.title)} · ${esc(t.dateLabel || '일시 미정')} ${statusPill(t)}</div>`).join('');
+  const tasks = (rec.tasks || []).slice(0, 3).map(t => `<div class="small">${t.cancelled ? '❌' : t.status === 'REGISTERED' ? '✅' : t.status === 'DISMISSED' ? '⚪' : '🟠'} ${esc(t.title)} · ${esc(t.dateLabel || '일시 미정')} ${statusPill(t)}</div>`).join('');
   const more = (rec.tasks || []).length > 3 ? `<div class="note">… 외 ${(rec.tasks.length - 3)}건</div>` : '';
   const playBtn = rec.durationMs > 0 ? `<button data-act="play" data-id="${esc(rec.fileId)}" data-sec="0">🔊 듣기</button>` : '';
   return `<div class="card">
@@ -1145,17 +1298,35 @@ function renderSchedule() {
     html += `<div class="banner">⚠️ 시간 겹침 주의 — ${overlap.slice(0, 3).map(o => esc(o.summary)).join(' / ')}</div>`;
   }
   html += `<div class="sectionTitle">${ui.schedSeg === 'upcoming' ? '📅 예정된 일정' : ui.schedSeg === 'review' ? '🟠 확인 필요' : ui.schedSeg === 'dismissed' ? '⚪ 제외한 항목' : '✅ 등록된 일정'} <span class="count">${keys.length}건</span></div>`;
-  html += keys.length ? keys.map(k => {
+  // v14.9: 날짜별 섹션 헤더 + 일일 예약 합계(N팀 · M명 · 취소 K팀)
+  const groups = [];
+  const byDate = {};
+  keys.forEach(k => {
     const e = map[k];
-    if (!e) return '';
-    return `<div class="card">
-      <div class="row between" style="align-items:flex-start">
-        <div class="grow">${phoneMainHtml(e.rec)}<div class="tiny muted" style="margin-top:2px">${esc(e.t.dateLabel || '일시 미정')}</div></div>
-        ${categoryPill(e.rec)}
-      </div>
-      ${taskCardCore(e.rec, e.t, {noPhoneLine:true})}
-    </div>`;
-  }).join('') : `<div class="card"><div class="empty">목록이 비어 있습니다.</div></div>`;
+    if (!e) return;
+    const d = taskDateStr(e.t) || '';
+    if (!byDate[d]) { byDate[d] = []; groups.push(d); }
+    byDate[d].push(e);
+  });
+  groups.sort((a, b) => (!a ? 1 : !b ? -1 : a.localeCompare(b)));
+  if (keys.length) {
+    html += groups.map(dStr => {
+      const list = byDate[dStr];
+      const summary = dStr ? reservationSummaryForDate(dStr) : null;
+      const label = dStr ? dateSectionLabel(dStr) : '📌 일시 미정';
+      const badge = summary ? `<span class="resBadge">${esc(reservationBadgeText(summary))}</span>` : '';
+      const cards = list.map(e => `<div class="card">
+        <div class="row between" style="align-items:flex-start">
+          <div class="grow">${phoneMainHtml(e.rec)}<div class="tiny muted" style="margin-top:2px">${esc(e.t.dateLabel || '일시 미정')}</div></div>
+          ${categoryPill(e.rec)}
+        </div>
+        ${taskCardCore(e.rec, e.t, {noPhoneLine:true})}
+      </div>`).join('');
+      return `<div class="dateSection" data-date-section="${esc(dStr || 'undated')}"><div class="dateHeader" data-date-header="${esc(dStr || 'undated')}"><span>${esc(label)}</span>${badge}<span class="count">${list.length}건</span></div>${cards}</div>`;
+    }).join('');
+  } else {
+    html += `<div class="card"><div class="empty">목록이 비어 있습니다.</div></div>`;
+  }
   html += renderChangeLog(12);
   return html;
 }
@@ -1719,6 +1890,14 @@ document.addEventListener('click', (e) => {
   }
   if (actName === 'dismiss') { armOrRun(id + '#' + el.dataset.index + ':done', () => act('dismissReview', id, Number(el.dataset.index))); return; }
   if (actName === 'toggle-calendar') { armOrRun(id + '#' + el.dataset.index + ':unreg', () => act('toggleCalendar', id, Number(el.dataset.index), el.dataset.checked === '1')); return; }
+  // v14.9: ✓ 완료 체크 토글 · ❌ 예약 취소(2단계 확인 + 3초 Undo) · ↩ 취소 복구
+  if (actName === 'toggle-task-done') { act('toggleTaskDone', id, Number(el.dataset.index)); return; }
+  if (actName === 'cancel-reservation') {
+    const cIdx = Number(el.dataset.index);
+    armOrRun(id + '#' + cIdx + ':cancel', () => doCancelReservation(id, cIdx, ''));
+    return;
+  }
+  if (actName === 'restore-reservation') { doRestoreReservation(id, Number(el.dataset.index)); return; }
   if (actName === 'resolve-reschedule') {
     const rememberEl = document.getElementById(el.dataset.rememberId);
     const remember = rememberEl ? rememberEl.checked : false;
@@ -1942,7 +2121,8 @@ window.onBackPressed = function () {
     date: null, time: null, dateLabel: '일시 미정', location: null, assignee: '나', deadlineStatus: '모호함', attendeeCount: null,
     attendeeText: '', status: 'NEEDS_REVIEW', note: null, finalDate: null, finalTime: null, calendarEventId: 0,
     isCalendarTarget: false, startMillis: 0, badge: '모호', canRegisterDirectly: false, needsConfirm: false,
-    registerDate: '', registerTime: '', buttonLabel: '일시 지정해 등록', hasPlace: false, isLatestCall: false, latestCallAtMs: 0, reschedule: null
+    registerDate: '', registerTime: '', buttonLabel: '일시 지정해 등록', hasPlace: false, isLatestCall: false, latestCallAtMs: 0, reschedule: null,
+    cancelled: false, cancelledAtMs: 0, cancelReason: '', cancelledLabel: '', canCancel: false
   }, o);
 
   const records = [
@@ -2027,6 +2207,26 @@ window.onBackPressed = function () {
       voiceChecks: [], transcript: []
     },
     {
+      // v14.9 일일 예약 합계·취소 확인용 샘플 — 오늘 23:59 5명 예약(등록됨)
+      fileId: 'f7', displayName: '샘플_통화_7.m4a', callDate: isoToday, durationMs: 38000, durationLabel: '38초',
+      processedAtMs: now - 7 * 86400000, callAtMs: now - 40000000, recordedAtMs: now - 40000000, recordedLabel: dayLabel(isoToday, '09:30'),
+      auto: true, done: true, attempts: 0, error: null, demo: false, summary: '오늘 밤 5명 예약을 잡아 달라는 통화였습니다.',
+      counterpart: '샘플 상대방 E', counterpartText: '샘플 상대방 E', category: '예약', categoryLabel: '🍽️ 예약', partySize: '5명', pickupOrPlace: '매장',
+      callerPhone: '010-0000-0007', specialNote: '', phone: '010-0000-0007',
+      briefParts: ['23:59', '5명', '매장', '📞 010-0000-0007'], briefLine: '23:59 · 5명 · 매장 · 📞 010-0000-0007',
+      smsText: '오늘 23:59 5명 예약 확인차 연락드립니다.', hasBrief: true, sourceLabel: '자동 분석', transcriptCount: 0,
+      checkedCount: 0, registeredCount: 1, reviewCount: 0, cancelledCount: 0, playable: false, inRemoved: false,
+      tasks: [
+        mkTask({index: 0, key: 'f7#0', title: '오늘 밤 예약 (5명)', triggerQuote: '오늘 밤 11시 59분에 다섯 명으로 잡아주세요', timestampSec: 0, timeLabel: '0:00',
+          taskDate: isoToday, taskTime: '23:59', date: isoToday, time: '23:59', dateLabel: dayLabel(isoToday, '23:59'), location: '매장',
+          attendeeCount: 5, attendeeText: '5명', deadlineStatus: '확정', status: 'REGISTERED', badge: '등록됨', canCancel: true,
+          finalDate: isoToday, finalTime: '23:59', calendarEventId: 9007, startMillis: new Date(isoToday + 'T23:59:00').getTime(),
+          isCalendarTarget: true, canRegisterDirectly: true, needsConfirm: false, registerDate: isoToday, registerTime: '23:59',
+          buttonLabel: '캘린더 등록', hasPlace: true, note: '캘린더에 자동 등록했습니다.'})
+      ],
+      voiceChecks: [], transcript: []
+    },
+    {
       fileId: 'f2', displayName: '샘플_통화_2.m4a', callDate: ymd(-1), durationMs: 96000, durationLabel: '1분 36초',
       processedAtMs: now - 90000000, callAtMs: now - 90060000, recordedAtMs: now - 90060000, recordedLabel: '12월 18일 (금) 14:30',
       auto: true, done: true, attempts: 0, error: null, demo: false, summary: '견적서를 금요일까지 보내 달라는 업무 지시였습니다.',
@@ -2074,7 +2274,7 @@ window.onBackPressed = function () {
     {id: 'claude', label: 'Claude', summary: '기기 STT/공유 텍스트·전사한 대본 기반 분석 (오디오 직접 입력은 지원하지 않음)', note: 'Claude는 오디오 파일을 직접 들을 수 없습니다. 삼성 음성녹음의 공유 텍스트나 변환된 텍스트를 저장해 AI로 분석을 누르세요.', keyHint: 'console.anthropic.com API 키 (sk-ant-…)', audioSupported: false, hasKey: false, maskedKey: '없음', selected: false}
   ];
   const M = {
-    undo: null, removed: [], memos: [], changeLog: [],
+    undo: null, removed: [], memos: [], changeLog: [], doneTaskKeys: [],
     workDocs: [{name: '견적서_초안.txt', path: '', modifiedMs: now - 10000000, modifiedLabel: '12월 18일', preview: '전기료 정산 견적 금액: 120,000원 / 미팅 자료 포함', chars: 42, truncated: false}],
     kw: {defaults: ['일정','확인','미팅','확인해봐','확인해주세요','시간은','부탁드려요','보내주세요'], customs: ['견적 미팅'], preset: ['일정','확인','미팅','확인해봐','확인해주세요','시간은','부탁드려요','보내주세요'], defaultCount: 8, customCount: 1, presetCount: 8},
     workOutput: null,
@@ -2108,8 +2308,9 @@ window.onBackPressed = function () {
     const done = entries.filter(e => e.t.status === 'REGISTERED' || e.t.status === 'DISMISSED');
     const allChecks = [], s1 = [], s2 = [];
     recs.forEach(r => (r.voiceChecks || []).forEach(c => { if (c.checked) { const x = {fileId: r.fileId, recordTitle: r.counterpartText || r.displayName, displayName: r.displayName, playable: r.durationMs > 0, ...c}; allChecks.push(x); if (c.star === 1) s1.push(x); if (c.star === 2) s2.push(x); } }));
-    const todayKeys = entries.filter(e => e.t.status === 'REGISTERED' && e.t.date === isoToday).map(e => e.t.key);
-    const upcomingKeys = entries.filter(e => e.t.status === 'REGISTERED' && e.t.startMillis >= now - 7200000).map(e => e.t.key);
+    const todayKeys = entries.filter(e => e.t.status === 'REGISTERED' && !e.t.cancelled && (e.t.finalDate || e.t.date) === isoToday).map(e => e.t.key);
+    const upcomingKeys = entries.filter(e => e.t.status === 'REGISTERED' && !e.t.cancelled && e.t.startMillis >= now - 7200000).map(e => e.t.key);
+    const todaySum = reservationSummaryForRecords(recs, isoToday);
     return {
       ok: true, now, today: {iso: isoToday, label: '12월 19일 (토)'},
       bridge: {version: 1, webUiVersion: WEB_UI_VERSION, appVersion: '14.3', appCode: 18, appLabel: '14.3 (mock)', webUrl: 'https://glpglp-star.github.io/CallContext/', remoteLoaded: false, usingFallback: false, lastError: ''},
@@ -2120,9 +2321,10 @@ window.onBackPressed = function () {
       calendars: M.calendars, selectedCalendarId: M.state.selectedCalendarId, providers: providers.map(p => Object.assign({}, p, {selected: p.id === M.state.aiProvider})),
       records: recs.map(publicRecord), removed: M.removed, sharedTexts: sharedTexts,
       home: {pending: waiting.length, today: todayKeys.length, done: done.length,
+        todaySummary: {teams: todaySum.teams, guests: todaySum.guests, unknownGuests: todaySum.unknown, cancelled: todaySum.cancelled, badge: reservationBadgeText(todaySum), line: (todaySum.teams === 0 ? '📅 오늘 예약 없음' : `📅 오늘 예약 총 ${todaySum.teams}팀 · ${todaySum.guests}명`) + (todaySum.cancelled > 0 ? ` · 취소 ${todaySum.cancelled}팀` : '')},
         waiting: waiting.map((e, i) => ({order: i + 1, orderLabel: '순번 ' + (i + 1), key: e.t.key, fileId: e.rec.fileId, index: e.t.index})),
         todayKeys, doneKeys: done.map(e => e.t.key), upcoming: upcomingKeys.map(k => ({key: k})), reviewKeys: waiting.map(e => e.t.key), dismissedKeys: entries.filter(e => e.t.status === 'DISMISSED').map(e => e.t.key)},
-      checks: {all: allChecks, star1: s1, star2: s2}, recordings, memos: M.memos, doneTaskKeys: [], changeLog: M.changeLog,
+      checks: {all: allChecks, star1: s1, star2: s2}, recordings, memos: M.memos, doneTaskKeys: M.doneTaskKeys, changeLog: M.changeLog,
       keywords: M.kw, workDocs: M.workDocs, overlap: [], plans: M.plans, filterGuide: M.filterGuide
     };
   }
@@ -2181,6 +2383,10 @@ window.onBackPressed = function () {
       } else if (u.kind === 'DELETE_TEXT') {
         if (M._delText) { sharedTexts.unshift(M._delText); M._delText = null; }
         msg('방금 처리한 일을 되돌렸습니다 · ' + u.label);
+      } else if (u.kind === 'CANCEL') {
+        const rc = findRec(u.fileId); const tc = rc && rc.tasks[u.index];
+        if (tc) { tc.cancelled = false; tc.cancelledAtMs = 0; tc.cancelReason = ''; tc.cancelledLabel = ''; }
+        msg('방금 처리한 일을 되돌렸습니다 · ' + u.label);
       }
       return ok();
     },
@@ -2194,6 +2400,9 @@ window.onBackPressed = function () {
     registerReviewAt(fileId, index, date, time) { const r = findRec(fileId); const t = r && r.tasks[index]; if (!t) return JSON.stringify({ok: false}); t.status = 'REGISTERED'; t.date = date; t.time = time; t.finalDate = date; t.finalTime = time; t.dateLabel = date + ' ' + time; t.badge = '등록됨'; t.calendarEventId = 9000 + index; t.startMillis = new Date(date + 'T' + time).getTime(); msg(`캘린더에 등록했습니다. (${date} ${time})`); return ok(); },
     dismissReview(fileId, index) { const r = findRec(fileId); const t = r && r.tasks[index]; if (t) { t.status = 'DISMISSED'; t.badge = '제외됨'; } msg('확인 완료로 표시했습니다.'); return ok(); },
     toggleCalendar(fileId, index, checked) { const r = findRec(fileId); const t = r && r.tasks[index]; if (t) { t.status = checked ? 'REGISTERED' : 'DISMISSED'; t.badge = checked ? '등록됨' : '제외됨'; } msg(checked ? '다시 등록했습니다.' : '등록을 취소했습니다.'); return ok(); },
+    toggleTaskDone(fileId, index) { const k = fileId + '#' + index; M.doneTaskKeys = M.doneTaskKeys || []; const i = M.doneTaskKeys.indexOf(k); if (i >= 0) { M.doneTaskKeys.splice(i, 1); msg('완료를 해제했습니다.'); } else { M.doneTaskKeys.push(k); msg('완료로 표시했습니다.'); } return ok(); },
+    cancelReservation(fileId, index, reason) { const r = findRec(fileId); const t = r && r.tasks[index]; if (!t) return JSON.stringify({ok: false, error: '항목을 찾지 못했습니다.'}); if (t.cancelled) return ok(); t.cancelled = true; t.cancelledAtMs = Date.now(); t.cancelReason = reason || ''; t.cancelledLabel = new Date(t.cancelledAtMs).toLocaleString('ko-KR'); t.calendarEventId = 0; M.undo = {id: Date.now(), kind: 'CANCEL', label: `'${t.title}' 예약 취소`, startedAtMs: Date.now(), fileId, index}; msg(`'${t.title}' 예약을 취소했습니다. 기록은 남아 있고 ↩ 취소 복구로 되돌릴 수 있습니다.`); return ok(); },
+    restoreReservation(fileId, index) { const r = findRec(fileId); const t = r && r.tasks[index]; if (!t) return JSON.stringify({ok: false, error: '항목을 찾지 못했습니다.'}); t.cancelled = false; t.cancelledAtMs = 0; t.cancelReason = ''; t.cancelledLabel = ''; msg(`'${t.title}' 예약을 복구했습니다.`); return ok(); },
     resolveReschedule(fileId, index, replace, remember) { const r = findRec(fileId); const t = r && r.tasks[index]; if (t) { t.status = 'REGISTERED'; t.reschedule = null; t.badge = '등록됨'; } msg(replace ? '기존 일정을 교체했습니다.' : '둘 다 유지했습니다.'); return ok(); },
     addSchedule(fileId, title, date, time) { const r = findRec(fileId); if (!r) return ok(); r.tasks.push(mkTask({index: r.tasks.length, key: fileId + '#' + r.tasks.length, title, date, time, finalDate: date, finalTime: time, dateLabel: date + ' ' + time, status: 'REGISTERED', badge: '등록됨', timestampSec: 0})); msg('캘린더에 일정을 추가했습니다.'); return ok(); },
     openInCalendar() { return ok(); }, selectCalendar(id) { M.state.selectedCalendarId = id; msg('저장할 캘린더를 바꿨습니다.'); return ok(); },
