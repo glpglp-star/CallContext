@@ -1421,23 +1421,26 @@ function renderSettings() {
   const groqArmed = 'groqclear';
   const groqText = ui.draft['key_groq'] != null ? ui.draft['key_groq'] : '';
   const groqTesting = st.keyTest && st.keyTest.provider === 'groq';
+  // v15.0: 네이티브 브리지에 Groq/2단계 메서드가 있는 앱(v14.9+)인지. 구버전 앱에서는 웹만 먼저 뜨므로 안내한다.
+  const groqBridge = NATIVE ? (typeof NATIVE.saveGroqKey === 'function') : true;
   html += `<div class="sectionTitle">⚡ 1단계 전사 · Groq Whisper <span class="count">무료 키 · 선택</span></div>
   <div class="card tight" data-section="groq-slot">
-    <div class="row between"><div><b>⚡ Groq Whisper</b> ${st.hasGroqKey ? `<span class="pill green">키 있음 ${esc(st.groqKeyMasked || '')}</span>` : '<span class="pill red">키 없음 · Gemini 2단계로 자동</span>'}</div></div>
+    <div class="row between"><div><b>⚡ Groq Whisper</b> ${!groqBridge ? '<span class="pill red">새 앱 v14.9 설치 후 사용</span>' : st.hasGroqKey ? `<span class="pill green">키 있음 ${esc(st.groqKeyMasked || '')}</span>` : '<span class="pill red">키 없음 · Gemini 2단계로 자동</span>'}</div></div>
     <div class="note">무료 Groq 키를 넣으면 1단계 전사를 <b>${esc(st.groqModel || 'whisper-large-v3-turbo')}</b>가 수 초 안에 끝내고, 2단계 일정·예약 추출만 ${esc(provSel.label)}가 합니다. 키가 없으면 자동으로 Gemini 2단계(전사 전용 → 추출 전용)로 폴백합니다.</div>
+    ${!groqBridge ? `<div class="note" style="color:#a16207">⚠️ 지금 설치된 앱(v14.8)에는 Groq 슬롯·2단계 엔진이 없어서, 이 설정은 v14.9 APK를 덮어쓰면 바로 동작합니다. (웹 화면은 자동 업데이트되어 아래 📋 피클 검토 보내기는 지금부터 바로 됩니다.)</div>` : ''}
     <div class="field" style="margin-top:6px"><label>Groq API 키</label>
-      <input type="password" id="key_groq" data-input="key_groq" placeholder="${esc(st.groqKeyHint || 'console.groq.com/keys 에서 무료 발급 (gsk_…)')}" value="${esc(groqText)}" autocomplete="off">
+      <input type="password" id="key_groq" data-input="key_groq" placeholder="${esc(st.groqKeyHint || 'console.groq.com/keys 에서 무료 발급 (gsk_…)')}" value="${esc(groqText)}" autocomplete="off" ${groqBridge ? '' : 'disabled'}>
     </div>
     <div class="actions">
-      <button class="primary small" data-act="save-groq-key">저장</button>
-      <button class="small" data-act="test-groq-key">테스트</button>
-      ${st.hasGroqKey ? btnArmed(groqArmed, '지우기', '정말 지울까요?', 'small danger', 'data-act="clear-groq-key"') : ''}
+      <button class="primary small" data-act="save-groq-key" ${groqBridge ? '' : 'disabled'}>저장</button>
+      <button class="small" data-act="test-groq-key" ${groqBridge ? '' : 'disabled'}>테스트</button>
+      ${st.hasGroqKey && groqBridge ? btnArmed(groqArmed, '지우기', '정말 지울까요?', 'small danger', 'data-act="clear-groq-key"') : ''}
       <a class="btnLink" href="${esc(st.groqKeyUrl || 'https://console.groq.com/keys')}" target="_blank" rel="noopener">🔑 무료 키 발급</a>
     </div>
     ${groqTesting && st.keyTest ? `<div class="note" style="color:${st.keyTest.testing ? '#2563eb' : st.keyTest.ok ? '#15803d' : '#dc2626'}">${st.keyTest.testing ? '확인 중…' : esc(st.keyTest.text)}</div>` : ''}
-    <div class="note">지금 분석 방식: <b>${esc(st.analysisModeLabel || '')}</b></div>
+    <div class="note">지금 분석 방식: <b>${esc(st.analysisModeLabel || (groqBridge ? '' : 'Gemini 1회 통합 (v14.8 앱)'))}</b></div>
     <div class="toggle" style="margin-top:6px"><div><b>2단계 고정확 분석</b><div class="note">전사 전용 → 일정·예약 추출 전용으로 나눠 호출 (기본 켜짐 · 끄면 Gemini 1회 통합)</div></div>
-      <label class="switch"><input type="checkbox" data-change="setTwoStage" ${st.twoStageAnalysis !== false ? 'checked' : ''}><span></span></label></div>
+      <label class="switch"><input type="checkbox" data-change="setTwoStage" ${st.twoStageAnalysis !== false ? 'checked' : ''} ${groqBridge ? '' : 'disabled'}><span></span></label></div>
   </div>
   <div class="sectionTitle">📋 피클 검토 보내기 <span class="count">1탭 복사 · 드라이브</span></div>
   <div class="card tight" data-section="pickle-review">
