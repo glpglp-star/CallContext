@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>통화AI앱 v14.9</title>
+<title>통화AI앱 v15.0</title>
 <style>
 :root{
   --bg:#f5f6f8; --card:#ffffff; --line:#e6e8ee; --text:#15181f; --muted:#6b7280;
@@ -181,7 +181,7 @@ button.pill.regularBadge:active{transform:scale(.98);}
 <body>
 <div id="undoBar"></div>
 <header>
-  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v14.9</span></div>
+  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v15.0</span></div>
   <div class="hdr-right">
     <span id="providerChip">Gemini</span>
     <button class="icon-btn" data-act="refresh" title="새로고침">⟳</button>
@@ -207,7 +207,7 @@ button.pill.regularBadge:active{transform:scale(.98);}
    ===================================================================== */
 'use strict';
 
-const WEB_UI_VERSION = '14.9';
+const WEB_UI_VERSION = '15.0';
 const NATIVE = (typeof window.CallBridge !== 'undefined' && window.CallBridge) ? window.CallBridge : (window.__CC_NATIVE__ ? window.CallBridge : null);
 if (NATIVE && document.body) document.body.classList.add('native-inset');
 let MOCK = null;
@@ -1416,6 +1416,37 @@ function renderSettings() {
     }
   });
 
+  // v15.0: 1단계 전사 Groq Whisper 슬롯 + 2단계 고정확 분석 + 피클 검토 보내기
+  const provSel = providers.find(p => p.selected) || {label:'Gemini'};
+  const groqArmed = 'groqclear';
+  const groqText = ui.draft['key_groq'] != null ? ui.draft['key_groq'] : '';
+  const groqTesting = st.keyTest && st.keyTest.provider === 'groq';
+  html += `<div class="sectionTitle">⚡ 1단계 전사 · Groq Whisper <span class="count">무료 키 · 선택</span></div>
+  <div class="card tight" data-section="groq-slot">
+    <div class="row between"><div><b>⚡ Groq Whisper</b> ${st.hasGroqKey ? `<span class="pill green">키 있음 ${esc(st.groqKeyMasked || '')}</span>` : '<span class="pill red">키 없음 · Gemini 2단계로 자동</span>'}</div></div>
+    <div class="note">무료 Groq 키를 넣으면 1단계 전사를 <b>${esc(st.groqModel || 'whisper-large-v3-turbo')}</b>가 수 초 안에 끝내고, 2단계 일정·예약 추출만 ${esc(provSel.label)}가 합니다. 키가 없으면 자동으로 Gemini 2단계(전사 전용 → 추출 전용)로 폴백합니다.</div>
+    <div class="field" style="margin-top:6px"><label>Groq API 키</label>
+      <input type="password" id="key_groq" data-input="key_groq" placeholder="${esc(st.groqKeyHint || 'console.groq.com/keys 에서 무료 발급 (gsk_…)')}" value="${esc(groqText)}" autocomplete="off">
+    </div>
+    <div class="actions">
+      <button class="primary small" data-act="save-groq-key">저장</button>
+      <button class="small" data-act="test-groq-key">테스트</button>
+      ${st.hasGroqKey ? btnArmed(groqArmed, '지우기', '정말 지울까요?', 'small danger', 'data-act="clear-groq-key"') : ''}
+      <a class="btnLink" href="${esc(st.groqKeyUrl || 'https://console.groq.com/keys')}" target="_blank" rel="noopener">🔑 무료 키 발급</a>
+    </div>
+    ${groqTesting && st.keyTest ? `<div class="note" style="color:${st.keyTest.testing ? '#2563eb' : st.keyTest.ok ? '#15803d' : '#dc2626'}">${st.keyTest.testing ? '확인 중…' : esc(st.keyTest.text)}</div>` : ''}
+    <div class="note">지금 분석 방식: <b>${esc(st.analysisModeLabel || '')}</b></div>
+    <div class="toggle" style="margin-top:6px"><div><b>2단계 고정확 분석</b><div class="note">전사 전용 → 일정·예약 추출 전용으로 나눠 호출 (기본 켜짐 · 끄면 Gemini 1회 통합)</div></div>
+      <label class="switch"><input type="checkbox" data-change="setTwoStage" ${st.twoStageAnalysis !== false ? 'checked' : ''}><span></span></label></div>
+  </div>
+  <div class="sectionTitle">📋 피클 검토 보내기 <span class="count">1탭 복사 · 드라이브</span></div>
+  <div class="card tight" data-section="pickle-review">
+    <div class="note">통화 상세보기의 <b>📋 피클 검토용 복사</b> 버튼을 누르면 번호·시각·요약·업무·전체 대본이 한 번에 복사됩니다. 피클 채팅에 붙여넣거나, 구글 드라이브 <b>CallContext-검토대기</b> 폴더에 .txt로 올리면 피클이 5분마다 확인해 교차 검토합니다.</div>
+    <div class="actions">
+      <a class="btnLink" href="https://drive.google.com/drive/folders/1jMcCvQk6QgVJUogzsT6A0cU0wc8J6d7n" target="_blank" rel="noopener">📁 CallContext-검토대기 열기</a>
+    </div>
+  </div>`;
+
   // 자동 · 일정
   html += `<div class="sectionTitle">⚙️ 자동 · 일정</div><div class="card tight">
     <div class="toggle"><div><b>자동 통화 감시</b><div class="note">새 녹음이 생기면 자동 감지·분석·캘린더 등록</div></div>
@@ -1577,6 +1608,42 @@ function copyFallback(text) {
     document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
   } catch (e) {}
 }
+// v15.0: 피클(교차 검토 AI)에게 붙여넣을 1탭 복사 문구 — 번호·시각·요약·업무·전체 대본을 한 번에.
+function pickleReviewText(rec) {
+  if (!rec) return '';
+  const lines = [];
+  lines.push('[통화 검토 요청]');
+  const phone = rec.phone || rec.callerPhone || '';
+  const who = ((rec.counterpartText || rec.displayName || '상대 미상') + (phone ? ' (' + phone + ')' : '')).trim();
+  lines.push('상대: ' + who);
+  lines.push('시각: ' + (rec.recordedLabel || rec.callDate || '') + (rec.durationLabel ? ' · ' + rec.durationLabel : ''));
+  const metaBits = [];
+  if (rec.categoryLabel) metaBits.push(rec.categoryLabel);
+  if (rec.partySize) metaBits.push('인원 ' + rec.partySize);
+  if (rec.pickupOrPlace) metaBits.push('장소 ' + rec.pickupOrPlace);
+  if (rec.specialNote) metaBits.push('특이 ' + rec.specialNote);
+  if (metaBits.length) lines.push('구분: ' + metaBits.join(' · '));
+  lines.push('요약: ' + (rec.summary || '없음'));
+  const tasks = rec.tasks || [];
+  if (tasks.length) {
+    lines.push('업무·일정:');
+    tasks.forEach(t => {
+      const bits = [];
+      if (t.dateLabel) bits.push(t.dateLabel);
+      if (t.location) bits.push(t.location);
+      if (t.attendeeText) bits.push(t.attendeeText);
+      if (t.badge) bits.push('[' + t.badge + ']');
+      if (t.cancelled) bits.push('[취소됨]');
+      lines.push('- ' + (t.title || '') + (bits.length ? ' / ' + bits.join(' ') : '') + (t.triggerQuote ? ' / "' + t.triggerQuote + '"' : ''));
+    });
+  }
+  const trans = rec.transcript || [];
+  if (trans.length) {
+    lines.push('전체 대본 (' + trans.length + '줄):');
+    trans.forEach(l => lines.push('[' + (l.clock || mmss(l.timestampSec)) + '] ' + (l.isMe ? '나' : (l.speaker || '상대방')) + ': ' + (l.text || '')));
+  }
+  return lines.join('\n');
+}
 function clipCardHtml() {
   if (!CLIP || !ui.clipOpen) return '';
   const info = clipInfo() || {};
@@ -1709,6 +1776,7 @@ function renderModal() {
       <div class="actions">
         ${rec.durationMs > 0 ? `<button class="primary small" data-act="play" data-id="${esc(rec.fileId)}" data-sec="0">▶ 처음부터 듣기</button>` : ''}
         <button class="small" data-act="copy-record" data-id="${esc(rec.fileId)}">📋 요약 복사</button>
+        <button class="primary small" data-act="copy-pickle-review" data-id="${esc(rec.fileId)}">📋 피클 검토용 복사</button>
         <button class="small" data-act="share-record" data-id="${esc(rec.fileId)}">📤 공유</button>
         ${rec.durationMs > 0 ? `<button class="small" data-act="open-external" data-id="${esc(rec.fileId)}">🎙️ 원본 앱으로 열기</button>` : ''}
       </div>
@@ -1810,6 +1878,7 @@ document.addEventListener('change', (e) => {
   if (change === 'setAdsRemovedPreview') { act('setAdsRemovedPreview', el.checked); return; }
   if (change === 'setProPreview') { act('setProPreview', el.checked); return; }
   if (change === 'setFeature') { act('setFeature', el.dataset.key, el.checked); return; }
+  if (change === 'setTwoStage') { act('setTwoStageAnalysis', el.checked); return; }
 });
 
 // ───────────────────────── 클릭 동작 ─────────────────────────
@@ -1911,6 +1980,24 @@ document.addEventListener('click', (e) => {
     else { const o = (ui.snap.state || {}).workOutput; if (o) act('copyText', o.text, o.title || '보고서'); }
     return;
   }
+  // v15.0: 피클 검토용 1탭 복사(번호·시각·요약·업무·전체 대본 → 피클 채팅에 붙여넣기)
+  if (actName === 'copy-pickle-review') {
+    const r = ui.detailRecord || (ui.snap.records || []).find(x => x.fileId === id);
+    if (r) {
+      const txt = pickleReviewText(r);
+      window.__lastPickleReviewText = txt;
+      const toast = () => showToast('피클 검토용 문구를 복사했습니다 (' + txt.split('\n').length + '줄). 피클 채팅에 붙여넣어 주세요.');
+      if (NATIVE) { act('copyText', txt, '피클 검토용'); toast(); }
+      else {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(toast).catch(() => { copyFallback(txt); toast(); });
+          } else { copyFallback(txt); toast(); }
+        } catch (e) { copyFallback(txt); toast(); }
+      }
+    }
+    return;
+  }
   if (actName === 'share-record' || actName === 'share-work') {
     if (actName === 'share-record') { const r = ui.detailRecord || (ui.snap.records || []).find(x => x.fileId === id); if (r) act('shareText', `${r.counterpartText || r.displayName}\n${r.summary || ''}`, '통화 맥락 요약'); }
     else { const o = (ui.snap.state || {}).workOutput; if (o) act('shareText', o.text, o.title || '기간 보고서'); }
@@ -2007,6 +2094,17 @@ document.addEventListener('click', (e) => {
     act('testProviderKey', p, val.trim()); return;
   }
   if (actName === 'clear-key') { armOrRun('keyclear:' + el.dataset.id, () => act('clearProviderKey', el.dataset.id)); return; }
+  // v15.0: Groq Whisper 슬롯 키 저장·테스트·지우기
+  if (actName === 'save-groq-key') {
+    const val = (document.getElementById('key_groq') || {}).value || ui.draft.key_groq || '';
+    if (!val.trim()) { showToast('Groq API 키를 입력해 주세요.', true); return; }
+    act('saveGroqKey', val.trim()); ui.draft.key_groq = ''; return;
+  }
+  if (actName === 'test-groq-key') {
+    const val = (document.getElementById('key_groq') || {}).value || ui.draft.key_groq || '';
+    act('testGroqKey', val.trim()); return;
+  }
+  if (actName === 'clear-groq-key') { armOrRun('groqclear', () => act('clearGroqKey')); return; }
   if (actName === 'toggle-preset') {
     if (el.dataset.on === '1') act('removeKeyword', el.dataset.word); else act('addKeyword', el.dataset.word);
     return;
@@ -2280,6 +2378,9 @@ window.onBackPressed = function () {
     workOutput: null,
     state: {
       apiKey: 'AIzaSy-mock-key-1234', apiKeyMasked: '●●●●1234', openAiKeyMasked: '없음', claudeKeyMasked: '없음', aiProvider: 'gemini',
+      hasGroqKey: false, groqKeyMasked: '없음', twoStageAnalysis: true, groqModel: 'whisper-large-v3-turbo',
+      groqKeyUrl: 'https://console.groq.com/keys', groqKeyHint: 'console.groq.com/keys 에서 무료 발급 (gsk_…)',
+      analysisModeLabel: 'Gemini 전사 전용 → Gemini 추출',
       autoEnabled: true, reminderEnabled: true, reschedulePolicy: 'ask', selectedCalendarId: 1, calendarName: '내 구글 캘린더 · sample@example.com',
       selectedRecordingId: 'f1', analysingId: '', busy: false, sharedText: '', sourceFileName: '',
       usageThisMonth: 3, lastScanLabel: '12월 19일 (토) 08:45', installedAtLabel: '12월 8일 (월) 16:00',
@@ -2329,6 +2430,13 @@ window.onBackPressed = function () {
     };
   }
   function findRec(id) { return records.find(r => r.fileId === id); }
+  function mockRefreshModeLabel() {
+    const p = M.state.aiProvider || 'gemini';
+    const groq = !!M.state.hasGroqKey;
+    if (p === 'claude') M.state.analysisModeLabel = groq ? 'Groq Whisper 전사 → Claude 추출' : 'Claude 단독(오디오 불가)';
+    else if (p === 'openai') M.state.analysisModeLabel = groq ? 'Groq Whisper 전사 → OpenAI 추출' : 'OpenAI Whisper 전사 → OpenAI 추출';
+    else M.state.analysisModeLabel = groq ? 'Groq Whisper 전사 → Gemini 추출' : (M.state.twoStageAnalysis === false ? 'Gemini 1회 통합(기존)' : 'Gemini 전사 전용 → Gemini 추출');
+  }
   const ok = (extra) => JSON.stringify(Object.assign({ok: true}, extra || {}));
   window.__mock = M;
 
@@ -2408,10 +2516,14 @@ window.onBackPressed = function () {
     openInCalendar() { return ok(); }, selectCalendar(id) { M.state.selectedCalendarId = id; msg('저장할 캘린더를 바꿨습니다.'); return ok(); },
     openRecordingExternally() { return ok(); }, dial() { return ok(); }, dialPhone(phone) { msg('📞 ' + phone + ' 다이얼러를 엽니다. (미리보기)'); return ok(); }, smsConfirm() { return ok(); }, copyText(text) { try { navigator.clipboard && navigator.clipboard.writeText(text); } catch (e) {} msg('복사했습니다.'); return ok(); }, shareText() { msg('공유 창을 엽니다.'); return ok(); },
     pickAudioFile() { msg('파일 선택기에서 녹음을 고르세요.'); return ok(); }, pickWorkFolder() { msg('업무 폴더를 골라 주세요.'); return ok(); }, requestPermissions() { msg('권한을 요청합니다.'); return ok(); }, requestContactsPermission() { msg('연락처 권한을 요청합니다.'); return ok(); }, hasContactsPermission() { return true; }, openVoiceRecorderApp() { return ok(); }, refreshRecordings() { return ok(); }, refresh() { return ok(); },
-    selectAiProvider(id) { M.state.aiProvider = id; msg('AI 제공자를 바꿨습니다.'); return ok(); },
+    selectAiProvider(id) { M.state.aiProvider = id; mockRefreshModeLabel(); msg('AI 제공자를 바꿨습니다.'); return ok(); },
     saveProviderKey(id, key) { const p = providers.find(x => x.id === id); if (p) { p.hasKey = true; p.maskedKey = '●●●●' + key.slice(-4); } msg('API 키를 저장했습니다.'); return ok(); },
     clearProviderKey(id) { const p = providers.find(x => x.id === id); if (p) { p.hasKey = false; p.maskedKey = '없음'; } msg('키를 지웠습니다.'); return ok(); },
     testProviderKey(id, key) { M.state.keyTest = {testing: false, ok: true, provider: id, text: `${id} 키가 정상입니다 (미리보기).`}; return ok(); },
+    saveGroqKey(key) { M.state.hasGroqKey = true; M.state.groqKeyMasked = '●●●●' + String(key).slice(-4); mockRefreshModeLabel(); msg('Groq Whisper 키를 저장했습니다. (미리보기)'); return ok(); },
+    clearGroqKey() { M.state.hasGroqKey = false; M.state.groqKeyMasked = '없음'; mockRefreshModeLabel(); msg('Groq Whisper 키를 지웠습니다. (미리보기)'); return ok(); },
+    testGroqKey(key) { M.state.keyTest = {testing: false, ok: true, provider: 'groq', text: 'Groq 키와 모델(whisper-large-v3-turbo) 모두 정상입니다. (미리보기)'}; return ok(); },
+    setTwoStageAnalysis(v) { M.state.twoStageAnalysis = v; mockRefreshModeLabel(); msg(v ? '2단계 고정확 분석을 켰습니다. (미리보기)' : '2단계 분석을 껐습니다. (미리보기)'); return ok(); },
     setAuto(v) { M.state.autoEnabled = v; return ok(); }, setReminder(v) { M.state.reminderEnabled = v; return ok(); }, setReschedulePolicy(k) { M.state.reschedulePolicy = k; return ok(); },
     setCalendarLinkAction(k) { const acts = M.state.calendarLinkActions || []; const hit = acts.find(a => a.key === k) || acts[0]; M.state.calendarLinkAction = hit ? hit.key : 'play'; msg('캘린더 일정 링크 열기 방식을 바꿨습니다: ' + (hit ? hit.label : '')); return ok(); },
     getClipInfo(fileId, at) { const r = findRec(fileId); const callAtMs = (at && at > 0) ? at : ((r && (r.recordedAtMs || r.callAtMs)) || 0); return ok({fileId, fileName: r ? r.displayName : '', callAtMs, callAtLabel: (r && r.recordedLabel) ? r.recordedLabel : clipAtLabel(callAtMs), phone: r ? (r.phone || '') : ''}); },
