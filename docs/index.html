@@ -4,93 +4,103 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>통화AI앱 v15.0</title>
+<title>통화AI앱 v15.1</title>
 <style>
+/* v15.1 — 미니멀 · 클린 · 여백 중심 (공용 클래스 이름·구조는 v15.0과 100% 호환) */
 :root{
-  --bg:#f5f6f8; --card:#ffffff; --line:#e6e8ee; --text:#15181f; --muted:#6b7280;
-  --primary:#2563eb; --primary-soft:#e8f0ff; --orange:#ff6b00; --orange-soft:#fff1e6;
-  --red:#dc2626; --red-soft:#fdecec; --green:#15803d; --green-soft:#e7f6ec;
-  --yellow:#a16207; --yellow-soft:#fef6da; --purple:#6d28d9; --purple-soft:#f1eafe;
-  --radius:14px;
+  --bg:#f5f6f8; --card:#ffffff; --line:#e7e9ee; --line-soft:#f0f1f4;
+  --text:#111827; --muted:#6b7280; --subtle:#9ca3af;
+  --primary:#2563eb; --primary-soft:#eaf1ff; --primary-line:#d6e4ff;
+  --orange:#ea580c; --orange-soft:#fff3e8; --red:#dc2626; --red-soft:#fdecec;
+  --green:#15803d; --green-soft:#e8f6ed; --yellow:#a16207; --yellow-soft:#fef6da;
+  --purple:#6d28d9; --purple-soft:#f1eafe;
+  --radius:16px; --shadow:0 1px 2px rgba(16,24,40,.04);
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",Roboto,sans-serif;
-  font-size:14px;line-height:1.45;}
-body{padding-bottom:calc(70px + env(safe-area-inset-bottom));}
-button{font-family:inherit;font-size:13px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--text);
-  border-radius:10px;padding:7px 10px;font-weight:600;}
-button:active{transform:scale(.98);}
+  font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom));}
+button{font-family:inherit;font-size:13.5px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--text);
+  border-radius:12px;padding:9px 13px;font-weight:600;min-height:44px;line-height:1.25;
+  transition:background .15s,border-color .15s,transform .06s;}
+button:active{transform:scale(.985);}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #93b4ff;outline-offset:2px;}
 button.primary{background:var(--primary);border-color:var(--primary);color:#fff;}
-button.good{background:var(--green-soft);border-color:#bfe3cb;color:var(--green);}
-button.warn{background:var(--yellow-soft);border-color:#f0dc9a;color:var(--yellow);}
-button.danger{background:#fff;border-color:#f3b4b4;color:var(--red);}
+button.good{background:var(--green-soft);border-color:#c7e6d2;color:var(--green);}
+button.warn{background:var(--yellow-soft);border-color:#efdba1;color:var(--yellow);}
+button.danger{background:#fff;border-color:#f1c4c4;color:var(--red);}
 button.danger.armed{background:var(--red);border-color:var(--red);color:#fff;}
-button.ghost{background:transparent;border-color:transparent;color:var(--primary);padding:5px 6px;}
-button.small{padding:4px 8px;font-size:12px;border-radius:8px;}
+button.ghost{background:transparent;border-color:transparent;color:var(--primary);padding:8px 10px;}
+button.small{padding:8px 12px;font-size:12.5px;border-radius:10px;min-height:40px;}
 button:disabled{opacity:.45;}
-input,select,textarea{font-family:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;color:var(--text);width:100%;}
-textarea{min-height:90px;resize:vertical;}
+input,select,textarea{font-family:inherit;font-size:14px;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;color:var(--text);width:100%;min-height:44px;}
+textarea{min-height:96px;resize:vertical;}
+input::placeholder,textarea::placeholder{color:var(--subtle);}
 h1,h2,h3,h4{margin:0;}
 #undoBar{position:fixed;top:0;left:0;right:0;z-index:60;display:none;}
 #undoBar.show{display:flex;align-items:center;gap:8px;background:#111827;color:#fff;padding:calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;font-size:12.5px;}
-#undoBar button{background:#fff;color:#111827;border:0;border-radius:8px;padding:5px 10px;font-size:12px;margin-left:auto;white-space:nowrap;}
-header{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top, 0px)) 14px 10px;display:flex;align-items:center;gap:8px;}
+#undoBar button{background:#fff;color:#111827;border:0;border-radius:8px;padding:6px 10px;font-size:12px;margin-left:auto;white-space:nowrap;min-height:32px;}
+header{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.96);-webkit-backdrop-filter:saturate(1.4) blur(10px);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;display:flex;align-items:center;gap:8px;}
 body.native-inset header{padding-top:calc(10px + max(env(safe-area-inset-top, 0px), 28px));}
 body.native-inset #undoBar.show{padding-top:calc(8px + max(env(safe-area-inset-top, 0px), 28px));}
-.brand{font-size:17px;font-weight:800;letter-spacing:-.02em;}
-.ver{font-size:10.5px;font-weight:700;color:var(--primary);background:var(--primary-soft);border-radius:999px;padding:2px 7px;margin-left:4px;vertical-align:middle;}
+.brand{font-size:16.5px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;}
+.ver{font-size:10.5px;font-weight:700;color:var(--primary);background:var(--primary-soft);border:1px solid var(--primary-line);border-radius:999px;padding:2px 8px;margin-left:7px;line-height:1.5;letter-spacing:0;}
 .hdr-right{margin-left:auto;display:flex;align-items:center;gap:6px;}
-#providerChip{font-size:11px;font-weight:700;color:var(--purple);background:var(--purple-soft);border-radius:999px;padding:3px 8px;}
-.icon-btn{border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:#fff;}
-.banner{margin:8px 12px 0;padding:8px 10px;border-radius:10px;font-size:12px;background:var(--yellow-soft);color:var(--yellow);border:1px solid #f0dc9a;}
-.banner.blue{background:var(--primary-soft);color:#1d4ed8;border-color:#cfe0ff;}
-.banner.red{background:var(--red-soft);color:var(--red);border-color:#f3b4b4;}
-main{padding:10px 12px 16px;}
+#providerChip{font-size:11px;font-weight:700;color:var(--purple);background:var(--purple-soft);border-radius:999px;padding:4px 9px;}
+.icon-btn{border:1px solid var(--line);border-radius:12px;padding:5px 9px;background:#fff;min-height:40px;min-width:40px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;}
+.banner{margin:10px 16px 0;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.45;background:var(--yellow-soft);color:var(--yellow);border:1px solid #efdba1;}
+.banner.blue{background:var(--primary-soft);color:#1d4ed8;border-color:var(--primary-line);}
+.banner.red{background:var(--red-soft);color:var(--red);border-color:#f3c6c6;}
+.banner .actions{margin-top:8px;}
+main .banner{margin:0 0 10px;}
+main{padding:12px 16px 20px;}
 .summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;}
-.summary .cell{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 6px;text-align:center;}
-.summary .cell .num{font-size:19px;font-weight:800;line-height:1.1;}
-.summary .cell .lbl{font-size:11px;color:var(--muted);margin-top:2px;}
+.summary .cell{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 6px 10px;text-align:center;}
+.summary .cell .num{font-size:20px;font-weight:800;line-height:1.15;letter-spacing:-.02em;}
+.summary .cell .lbl{font-size:11.5px;color:var(--muted);margin-top:3px;}
 .summary .cell.pending .num{color:var(--orange);}
 .summary .cell.today .num{color:var(--primary);}
 .summary .cell.done .num{color:var(--green);}
-.searchbox{display:flex;gap:6px;margin-bottom:8px;}
-.searchbox input{flex:1;}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:11px 12px;margin-bottom:9px;}
-.card.tight{padding:9px 10px;}
+.searchbox{display:flex;gap:8px;margin-bottom:10px;}
+.searchbox input{flex:1;background:var(--card);}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow);}
+.card.tight{padding:12px 14px;}
 .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
 .row.between{justify-content:space-between;}
 .grow{flex:1;min-width:0;}
 .muted{color:var(--muted);}
-.tiny{font-size:11px;}
-.small{font-size:12px;}
+.tiny{font-size:11px;line-height:1.45;}
+.small{font-size:12.5px;}
 .bold{font-weight:700;}
-.title{font-size:15px;font-weight:800;letter-spacing:-.01em;}
-.sub{font-size:12px;color:var(--muted);margin-top:1px;}
-.pill{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#eef0f4;color:#374151;white-space:nowrap;flex-shrink:0;}
+.title{font-size:15.5px;font-weight:800;letter-spacing:-.01em;line-height:1.35;}
+.sub{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.45;}
+.pill{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#f1f3f6;color:#4b5563;white-space:nowrap;flex-shrink:0;line-height:1.5;}
 .pill.blue{background:var(--primary-soft);color:#1d4ed8;}
 .pill.orange{background:var(--orange-soft);color:#c2410c;}
 .pill.green{background:var(--green-soft);color:var(--green);}
-.pill.red{background:var(--red-soft);color:var(--red);}
+.pill.red{background:var(--red-soft);color:#b91c1c;}
 .pill.yellow{background:var(--yellow-soft);color:var(--yellow);}
 .pill.purple{background:var(--purple-soft);color:var(--purple);}
-.numBadge{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:8px;background:var(--orange);color:#fff;font-weight:800;font-size:13px;padding:0 6px;}
-.numBadge.blue{background:var(--primary);}
-.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
-.actions button{padding:6px 9px;font-size:12.5px;}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;}
-.chip{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:700;color:#374151;}
-.chip.on{background:#111827;color:#fff;border-color:#111827;}
-.quote{font-size:12.5px;color:#374151;background:#f8f9fb;border-left:3px solid #cbd5e1;border-radius:5px;padding:5px 8px;margin-top:5px;}
-.note{font-size:11.5px;color:var(--muted);margin-top:4px;}
-.hr{height:1px;background:var(--line);margin:8px 0;}
-.sectionTitle{font-size:13px;font-weight:800;color:#374151;margin:12px 2px 6px;display:flex;align-items:center;gap:6px;}
-.sectionTitle .count{font-size:11px;color:var(--muted);font-weight:600;}
-.empty{font-size:12.5px;color:var(--muted);text-align:center;padding:14px 6px;}
+.numBadge{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:9px;background:var(--orange-soft);color:#c2410c;font-weight:800;font-size:13px;padding:0 7px;margin-top:1px;flex:0 0 auto;}
+.numBadge.blue{background:var(--primary-soft);color:#1d4ed8;}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center;}
+.actions button{min-height:44px;}
+.actions button:not(.primary):not(.danger):not(.warn):not(.good):not(.armed):not(.ghost){background:#f7f8fa;border-color:transparent;color:#3f4652;}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;-ms-overflow-style:none;}
+.chips::-webkit-scrollbar{display:none;}
+.chip{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font-size:12.5px;font-weight:600;color:#4b5563;min-height:40px;line-height:1.2;}
+.chip.on{background:#111827;color:#fff;border-color:#111827;font-weight:700;}
+.quote{font-size:12.5px;color:#374151;background:#f8f9fb;border-left:3px solid #d7dce5;border-radius:6px;padding:7px 10px;margin-top:7px;line-height:1.45;}
+.note{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.45;}
+.hr{height:1px;background:var(--line);margin:10px 0;}
+.sectionTitle{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.01em;margin:16px 4px 8px;display:flex;align-items:center;gap:6px;}
+.sectionTitle .count{font-size:11px;color:var(--subtle);font-weight:500;}
+.empty{font-size:12.5px;color:var(--muted);text-align:center;padding:18px 6px;}
 .recording{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
 .recording .name{font-size:13px;font-weight:700;word-break:break-all;}
-pre.out{white-space:pre-wrap;word-break:break-word;background:#f8f9fb;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:inherit;font-size:13px;max-height:420px;overflow:auto;margin:8px 0 0;}
-.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid #f0f1f4;}
+pre.out{white-space:pre-wrap;word-break:break-word;background:#f8f9fb;border:1px solid var(--line);border-radius:12px;padding:12px;font-family:inherit;font-size:13px;max-height:420px;overflow:auto;margin:8px 0 0;line-height:1.5;}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line-soft);}
 .toggle:last-child{border-bottom:0;}
 .switch{position:relative;width:44px;height:26px;flex:0 0 auto;}
 .switch input{opacity:0;width:0;height:0;position:absolute;}
@@ -98,49 +108,74 @@ pre.out{white-space:pre-wrap;word-break:break-word;background:#f8f9fb;border:1px
 .switch span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2);}
 .switch input:checked + span{background:var(--primary);}
 .switch input:checked + span:before{transform:translateX(18px);}
-#tabs{position:fixed;bottom:0;left:0;right:0;z-index:50;background:#fff;border-top:1px solid var(--line);
+#tabs{position:fixed;bottom:0;left:0;right:0;z-index:50;background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);
   display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);}
-#tabs button{border:0;background:transparent;border-radius:0;padding:8px 0 7px;font-size:11px;color:var(--muted);font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;}
-#tabs button .ic{font-size:18px;line-height:1;}
+#tabs button{border:0;background:transparent;border-radius:0;padding:7px 0 6px;min-height:56px;font-size:10.5px;color:var(--subtle);font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;}
+#tabs button .ic{font-size:19px;line-height:1;}
 #tabs button.on{color:var(--primary);}
-#toast{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:70;display:none;}
-#toast.show{display:block;background:#111827;color:#fff;border-radius:12px;padding:10px 13px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.2);}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:70;display:none;}
+#toast.show{display:block;background:#111827;color:#fff;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.18);}
 #toast.show.err{background:var(--red);}
-.overlay{position:fixed;inset:0;z-index:80;background:rgba(17,24,39,.45);display:flex;align-items:flex-end;justify-content:center;}
-.sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:12px 14px 20px;}
-.sheet-head{position:sticky;top:-12px;background:#fff;padding:8px 0 8px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);margin-bottom:8px;z-index:2;}
-.tline{padding:6px 8px 6px 9px;border-bottom:1px solid #eef0f4;border-left:2.5px solid #cbd5e1;border-radius:0 6px 6px 0;margin-bottom:2px;background:#fff;}
+.overlay{position:fixed;inset:0;z-index:80;background:rgba(17,24,39,.42);display:flex;align-items:flex-end;justify-content:center;}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 18px 24px;}
+.sheet-head{position:sticky;top:-14px;background:#fff;padding:10px 0;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);margin-bottom:10px;z-index:2;}
+.tline{padding:8px 10px 8px 11px;border-bottom:1px solid var(--line-soft);border-left:2.5px solid #d6dbe3;border-radius:0 8px 8px 0;margin-bottom:3px;background:#fff;}
 .tline.me{border-left-color:#3b82f6;background:#f8fbff;}
 .tline.other{border-left-color:#f97316;background:#fffcf8;}
 .tline.hit{background:#fff7d6;border-left-color:#eab308;}
 .tline .thead{display:flex;align-items:center;gap:6px;margin-bottom:3px;}
 .tline .ck{font-size:11.5px;font-weight:700;color:#374151;font-variant-numeric:tabular-nums;flex:0 0 auto;}
 .tline .el{font-size:10px;color:#9ca3af;font-variant-numeric:tabular-nums;flex:0 0 auto;}
-.tline .sp{flex:0 0 auto;font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 6px;line-height:1.4;background:var(--primary-soft);color:#1d4ed8;}
+.tline .sp{flex:0 0 auto;font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;line-height:1.4;background:var(--primary-soft);color:#1d4ed8;}
 .tline .sp.other{background:var(--orange-soft);color:#c2410c;}
 .tline .ops{display:flex;flex-direction:row;align-items:center;gap:4px;margin-left:auto;flex:0 0 auto;}
-.tline .ops button{padding:2px 6px;font-size:11px;line-height:1.25;border-radius:5px;min-height:0;background:#fff;border-color:#e2e8f0;}
-.tline .tx{font-size:13.5px;line-height:1.45;color:#111827;word-break:break-word;padding-left:1px;}
+.tline .ops button{padding:2px 6px;font-size:11px;line-height:1.25;border-radius:6px;min-height:28px;min-width:30px;background:#fff;border-color:var(--line);color:#4b5563;}
+.tline .tx{font-size:13.5px;line-height:1.5;color:#111827;word-break:break-word;padding-left:1px;}
 .field{margin-bottom:8px;}
-.field label{display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:3px;}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
-.prov{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer;}
-.prov.on{border-color:var(--primary);background:#f5f9ff;}
-.prov .dot{width:16px;height:16px;border-radius:50%;border:2px solid #cbd5e1;display:inline-block;vertical-align:middle;margin-right:6px;}
+.field label{display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:5px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+/* v15.1: AI 제공자 — 컴팩트 선택 목록 */
+.provList{padding:2px 16px;}
+.prov{border:0;border-bottom:1px solid var(--line-soft);border-radius:0;padding:12px 0;margin:0;cursor:pointer;}
+.prov:last-child{border-bottom:0;}
+.prov.on{background:transparent;}
+.prov .dot{width:16px;height:16px;border-radius:50%;border:2px solid #cbd5e1;display:inline-block;vertical-align:middle;margin-right:8px;flex:0 0 auto;}
 .prov.on .dot{border-color:var(--primary);background:radial-gradient(circle, var(--primary) 45%, #fff 50%);}
-details.guide{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-bottom:9px;}
-details.guide summary{font-weight:800;font-size:13px;cursor:pointer;}
-.kw{display:inline-flex;align-items:center;gap:4px;background:#eef0f4;border-radius:999px;padding:4px 8px;font-size:12px;margin:0 4px 4px 0;}
-.kw button{border:0;background:transparent;padding:0 2px;color:var(--muted);font-size:14px;line-height:1;}
+.prov .provMeta{margin:4px 0 0 24px;}
+.keyCard{padding-top:14px;}
+/* v15.1: 접이식 가이드(details) */
+details.guide{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:8px;overflow:hidden;}
+details.guide > summary{list-style:none;cursor:pointer;padding:12px 14px;min-height:44px;font-weight:600;font-size:13px;color:#374151;display:flex;align-items:center;gap:6px;}
+details.guide > summary::-webkit-details-marker{display:none;}
+details.guide > summary::after{content:"";width:7px;height:7px;border-right:1.5px solid var(--subtle);border-bottom:1.5px solid var(--subtle);transform:rotate(45deg);margin-left:auto;transition:transform .15s;flex:0 0 auto;}
+details.guide[open] > summary::after{transform:rotate(-135deg);}
+details.guide[open] > summary{padding-bottom:8px;}
+details.guide .guideBody{padding:0 14px 14px;font-size:12.5px;color:#4b5563;line-height:1.55;}
+details.guide .guideBody ol{margin:6px 0 8px;padding-left:18px;}
+details.guide .guideBody li{margin:5px 0;}
+details.guide .guideBody a{color:var(--primary);font-weight:700;text-decoration:none;}
+details.guide .safeLine{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--green-soft);color:var(--green);font-size:12px;font-weight:600;}
+/* v15.1: 설정 섹션 접기/펼치기 그룹 */
+details.group{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;box-shadow:var(--shadow);overflow:hidden;}
+details.group > summary{list-style:none;cursor:pointer;padding:15px 16px;min-height:52px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--text);}
+details.group > summary::-webkit-details-marker{display:none;}
+details.group > summary .sumMeta{margin-left:auto;font-size:11.5px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58%;}
+details.group > summary::after{content:"";width:7px;height:7px;border-right:1.5px solid var(--subtle);border-bottom:1.5px solid var(--subtle);transform:rotate(45deg);margin-left:10px;transition:transform .15s;flex:0 0 auto;}
+details.group[open] > summary::after{transform:rotate(-135deg);}
+details.group[open] > summary{border-bottom:1px solid var(--line-soft);}
+details.group > .groupBody{padding:4px 16px 10px;}
+.statusLine{font-size:12px;color:var(--muted);margin-top:8px;}
+.kw{display:inline-flex;align-items:center;gap:4px;background:#f1f3f6;border-radius:999px;padding:5px 9px;font-size:12px;margin:0 4px 4px 0;}
+.kw button{border:0;background:transparent;padding:0 2px;color:var(--muted);font-size:14px;line-height:1;min-height:0;min-width:0;}
 .kw.on{background:var(--primary-soft);color:#1d4ed8;}
 code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#f1f2f5;padding:1px 4px;border-radius:4px;}
-a.biglink{display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-weight:800;font-size:14.5px;border-radius:12px;padding:12px 12px;margin-top:8px;border:1.5px solid var(--primary);background:var(--primary);color:#fff;}
+a.biglink{display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-weight:800;font-size:14.5px;border-radius:12px;padding:12px 12px;margin-top:8px;border:1.5px solid var(--primary);background:var(--primary);color:#fff;min-height:44px;}
 a.biglink:active{transform:scale(.98);}
 a.biglink.sub{background:#fff;color:var(--primary);border-color:var(--line);font-weight:700;font-size:12.5px;padding:8px 10px;margin-top:6px;}
 .clipfile{font-size:15px;font-weight:800;word-break:break-all;}
 .clipmeta{font-size:12.5px;color:var(--muted);margin-top:2px;}
 /* v14.5: 📞 바로 전화하기 버튼·전화번호 링크 */
-a.btnLink{display:inline-flex;align-items:center;gap:4px;text-decoration:none;font-size:12.5px;font-weight:700;border:1px solid var(--line);background:#fff;color:var(--primary);border-radius:10px;padding:6px 9px;white-space:nowrap;}
+a.btnLink{display:inline-flex;align-items:center;gap:4px;text-decoration:none;font-size:12.5px;font-weight:700;border:1px solid var(--line);background:#fff;color:var(--primary);border-radius:10px;padding:8px 12px;min-height:44px;white-space:nowrap;}
 a.btnLink:active{transform:scale(.98);}
 a.btnLink.phoneBtn{border-color:#bfd3ff;background:var(--primary-soft);color:#1d4ed8;}
 a.phoneLink{text-decoration:none;}
@@ -151,14 +186,14 @@ a.phoneLink:active{transform:scale(.98);}
 button.pill.regularBadge{border:0;cursor:pointer;font-family:inherit;line-height:1.5;}
 button.pill.regularBadge:active{transform:scale(.98);}
 .histItem{cursor:pointer;}
-/* v14.8: 번호 메인 헤더 · 재연락 변경 감지(Diff) */.phoneMain{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;}
-.phoneMain .ph{font-size:15px;font-weight:800;letter-spacing:-.01em;color:#1d4ed8;text-decoration:none;line-height:1.3;}
+/* v14.8: 번호 메인 헤더 · 재연락 변경 감지(Diff) */.phoneMain{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;}
+.phoneMain .ph{font-size:15.5px;font-weight:800;letter-spacing:-.01em;color:#1d4ed8;text-decoration:none;line-height:1.3;}
 .phoneMain .ph:active{transform:scale(.98);}
 .phoneMain .nm{font-size:11.5px;color:var(--muted);font-weight:600;}
-/* v14.8: 처리대기 항목 한 번에 전화 — 컴팩트 원형 📞 아이콘 버튼(터치 영역 40px) */
-.dialIcon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-width:40px;min-height:40px;border-radius:50%;background:var(--primary-soft);border:1px solid #bfd3ff;color:#1d4ed8;font-size:18px;line-height:1;text-decoration:none;flex:0 0 auto;}
-.dialIcon:active{transform:scale(.96);background:#dbeafe;}
-.changeBanner{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;padding:5px 8px;border:1px solid #fdba74;background:#fff7ed;border-radius:9px;font-size:12px;line-height:1.35;}
+/* v14.8: 처리대기 항목 한 번에 전화 — 컴팩트 원형 📞 아이콘 버튼(터치 영역 44px) */
+.dialIcon{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;background:transparent;border:0;color:#1d4ed8;font-size:19px;line-height:1;text-decoration:none;flex:0 0 auto;}
+.dialIcon:active{transform:scale(.96);background:var(--primary-soft);}
+.changeBanner{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;padding:6px 9px;border:1px solid #f6d7b8;background:#fff8f1;border-radius:10px;font-size:12px;line-height:1.35;}
 .changeBadge{background:#ffedd5 !important;color:#c2410c !important;border:1px solid #fdba74;}
 .changeLine{font-weight:700;color:#9a3412;}
 .changeLine s{color:#9ca3af;font-weight:600;text-decoration:line-through;}
@@ -166,9 +201,9 @@ button.pill.regularBadge:active{transform:scale(.98);}
 .diffTags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}
 .diffTag{font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;background:#fff1e6;color:#c2410c;border:1px solid #fed7aa;white-space:nowrap;}
 /* v14.9: 일일 예약 합계 · 예약 취소 기록 */
-.resSummary{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 9px;padding:8px 11px;border:1px solid #bfd3ff;border-radius:12px;background:var(--primary-soft);color:#1d4ed8;font-size:12.5px;font-weight:800;line-height:1.35;}
+.resSummary{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;padding:10px 12px;border:1px solid var(--primary-line);border-radius:12px;background:#f7faff;color:#1d4ed8;font-size:12.5px;font-weight:700;line-height:1.35;}
 .resSummary .sub{font-size:11.5px;font-weight:600;color:#4b5563;}
-.dateHeader{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:13px 2px 6px;font-size:13px;font-weight:800;color:#374151;}
+.dateHeader{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:16px 2px 8px;font-size:13px;font-weight:800;color:#374151;}
 .dateHeader .resBadge{margin-left:auto;font-size:11px;font-weight:800;color:#1d4ed8;background:var(--primary-soft);border:1px solid #cfe0ff;border-radius:999px;padding:2px 8px;white-space:nowrap;}
 .dateHeader .count{font-size:11px;color:var(--muted);font-weight:600;}
 .cancelledTask{opacity:.64;}
@@ -176,12 +211,19 @@ button.pill.regularBadge:active{transform:scale(.98);}
 .pill.cancelBadge{background:var(--red-soft);color:var(--red);border:1px solid #f3b4b4;}
 .pill.doneBadge{background:var(--green-soft);color:var(--green);border:1px solid #bfe3cb;}
 .cancelNote{color:var(--red);font-weight:700;}
+/* v15.1: 오류 · 오프라인 · 429 복구 안내 */
+.errBox{margin-top:8px;padding:10px 12px;border-radius:12px;border:1px solid #f3d6d6;background:#fdf7f7;}
+.errBox .errLine{font-size:12.5px;color:#7f1d1d;font-weight:600;line-height:1.45;display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.errBox .errActions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+.errBox details.errRaw{margin-top:6px;font-size:11px;color:var(--muted);}
+.errBox details.errRaw summary{cursor:pointer;}
+.errBox details.errRaw pre{white-space:pre-wrap;word-break:break-word;margin:4px 0 0;font-family:inherit;font-size:11px;}
 </style>
 </head>
 <body>
 <div id="undoBar"></div>
 <header>
-  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v15.0</span></div>
+  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v15.1</span></div>
   <div class="hdr-right">
     <span id="providerChip">Gemini</span>
     <button class="icon-btn" data-act="refresh" title="새로고침">⟳</button>
@@ -207,7 +249,7 @@ button.pill.regularBadge:active{transform:scale(.98);}
    ===================================================================== */
 'use strict';
 
-const WEB_UI_VERSION = '15.0';
+const WEB_UI_VERSION = '15.1';
 const NATIVE = (typeof window.CallBridge !== 'undefined' && window.CallBridge) ? window.CallBridge : (window.__CC_NATIVE__ ? window.CallBridge : null);
 if (NATIVE && document.body) document.body.classList.add('native-inset');
 let MOCK = null;
@@ -677,8 +719,55 @@ const ui = {
   clipInfo: null,
   historyKey: null,
   justTapped: null,
-  _histCache: null
+  _histCache: null,
+  openDetails: new Set() // v15.1: 접이식 가이드·설정 그룹 열림 상태(다시 그려도 유지, 저장소에는 쓰지 않음)
 };
+
+// ───────────────────────── v15.1: 오류 · 오프라인 · 429 복구 안내 ─────────────────────────
+// 원시 오류 문자열을 사용자에게 보여 줄 쉬운 한국어 한 줄로 바꾼다.
+function errorCause(raw) {
+  const t = String(raw == null ? '' : raw).trim();
+  const low = t.toLowerCase();
+  if (/429|resource_exhausted|quota|rate.?limit|too many requests|호출 한도|한도를 넘|한도 초과|credit/.test(low)) {
+    return {kind: 'quota', short: '무료 호출 한도를 넘었어요. 잠시 뒤 다시 시도해 주세요.', action: '재시도'};
+  }
+  if (/네트워크|network|timeout|timed out|unknownhost|unable to resolve|failed to connect|connectexception|sockettimeout|offline|오프라인|인터넷|no address/.test(low)) {
+    return {kind: 'network', short: '인터넷 연결이 불안정해요. 연결을 확인한 뒤 다시 시도해 주세요.', action: '재시도'};
+  }
+  if (/401|403|api key|api_key|키가 올바르지|invalid.{0,12}key|unauthor|권한이 없|permission/.test(low)) {
+    return {kind: 'auth', short: 'API 키가 올바르지 않거나 권한이 없어요. 설정에서 키를 확인해 주세요.', action: '키 확인'};
+  }
+  if (/413|too large|너무 커|크기|용량|payload/.test(low)) {
+    return {kind: 'size', short: '파일이 너무 커요. 14MB 이하 녹음만 분석할 수 있어요.', action: '다시 시도'};
+  }
+  if (/5\d\d|서버 오류|server error|unavailable|overloaded|과부하/.test(low)) {
+    return {kind: 'server', short: 'AI 서버가 잠시 불안정해요. 조금 뒤 다시 시도해 주세요.', action: '재시도'};
+  }
+  if (/파일|녹음|not found|찾을 수|없습니다/.test(low)) {
+    return {kind: 'file', short: '녹음 파일을 찾지 못했어요. 새로고침한 뒤 다시 시도해 주세요.', action: '재시도'};
+  }
+  return {kind: 'unknown', short: '분석에 실패했어요. 잠시 뒤 다시 시도해 주세요.', action: '재시도'};
+}
+function friendlyToastText(text) {
+  const raw = String(text == null ? '' : text);
+  const c = errorCause(raw);
+  if (c.kind === 'unknown' && !/실패|오류|error/i.test(raw)) return raw;
+  return /^\s*(텍스트\s*)?(분석)\s*실패/.test(raw) ? ('분석 실패 · ' + c.short) : c.short;
+}
+function errorBoxHtml(rec, opts) {
+  const o = opts || {};
+  const raw = String((rec && rec.error) || o.error || '').trim();
+  const c = errorCause(raw);
+  const id = (rec && rec.fileId) || o.fileId || '';
+  const rawHtml = raw ? `<details class="errRaw"><summary>자세히</summary><pre>${esc(raw)}</pre></details>` : '';
+  const keyBtn = c.kind === 'auth' ? `<button class="small primary" data-act="open-settings">키 설정 열기</button>` : '';
+  const retry = o.noRetry ? '' : `<button class="small primary" data-act="retry" data-id="${esc(id)}">↻ 재시도</button>`;
+  return `<div class="errBox" data-error-rec="${esc(id)}" data-error-kind="${esc(c.kind)}">
+    <div class="errLine"><span class="pill red">분석 실패</span><span>${esc(c.short)}</span></div>
+    <div class="errActions">${retry}${keyBtn}</div>
+    ${rawHtml}
+  </div>`;
+}
 
 // ───────────────────────── 브리지 호출 ─────────────────────────
 function call(method, ...args) {
@@ -746,7 +835,7 @@ function act(method, ...args) {
 function showToast(text, isError) {
   if (!text) return;
   const el = $('#toast');
-  el.textContent = text;
+  el.textContent = isError ? friendlyToastText(text) : text;
   el.className = 'show' + (isError ? ' err' : '');
   clearTimeout(ui.toastTimer);
   ui.toastTimer = setTimeout(() => { el.className = ''; }, 3600);
@@ -812,9 +901,11 @@ function renderHeader() {
 function renderBanner() {
   const b = ui.snap.bridge || {};
   const parts = [];
-  if (!NATIVE) parts.push('<div class="banner blue">미리보기 모드 — 브라우저에서는 샘플 데이터로 동작합니다. 앱(APK)에서 열면 실제 기기 녹음·캘린더와 연결됩니다.</div>');
-  if (b.usingFallback) parts.push(`<div class="banner">오프라인 번들로 열었습니다${b.lastError ? ' (' + esc(b.lastError) + ')' : ''}. 연결되면 다음에 자동으로 최신 웹 UI를 불러옵니다.</div>`);
-  if (!NATIVE && b.usingFallback) parts.push('');
+  if (!NATIVE) parts.push('<div class="banner blue">미리보기 모드 · 브라우저에서는 샘플 데이터로 동작합니다.</div>');
+  if (b.usingFallback) {
+    const cause = errorCause(b.lastError || '');
+    parts.push(`<div class="banner" data-error-kind="offline">오프라인 화면으로 열었습니다. ${esc(cause.kind === 'unknown' ? '연결되면 다음에 자동으로 최신 화면을 불러옵니다.' : cause.short)} <div class="actions" style="margin-top:6px"><button class="small primary" data-act="refresh">다시 연결</button></div></div>`);
+  }
   $('#banner').innerHTML = parts.join('');
 }
 
@@ -844,8 +935,13 @@ function renderView() {
   else if (ui.tab === 'report') html = renderReport();
   else html = renderSettings();
   // v14.5: 상태 갱신·분석 대기열로 다시 그릴 때 스크롤이 맨 위로 튀지 않게 저장·복원한다.
+  if (ui.openDetails) view.querySelectorAll('details[data-dk]').forEach(d => { if (d.open) ui.openDetails.add(d.dataset.dk); });
   const anchor = captureScrollAnchor();
   view.innerHTML = html;
+  // v15.1: 접이식 가이드·설정 그룹은 다시 그려도 열림 상태를 유지한다(스크롤과 함께).
+  view.querySelectorAll('details[data-dk]').forEach(d => {
+    if (ui.openDetails && ui.openDetails.has(d.dataset.dk)) d.open = true;
+  });
   restoreScrollAnchor(anchor);
   restoreFocus();
   if (ui.tab === 'home' && ui.search) { /* 검색 결과는 이미 들어 있음 */ }
@@ -912,17 +1008,21 @@ function statusPill(task) {
   const cls = b === '확정' ? 'blue' : b === '모호' ? 'yellow' : '';
   return `<span class="pill ${cls}">${esc(b)}</span>`;
 }
-function briefBlock(rec) {
+function briefBlock(rec, opts) {
+  const o = opts || {};
   if (!rec.hasBrief && !rec.specialNote && !rec.phone) return '';
-  const parts = (rec.briefParts || []).map((p, i) => {
+  const parts = o.noParts ? '' : (rec.briefParts || []).map((p, i) => {
     if (String(p).startsWith('📞') && rec.phone) {
       return ''; // v14.8: 번호는 메인 헤더의 번호 텍스트 + 📞 아이콘 하나로 통일
     }
     return `<span class="pill">${esc(p)}</span>`;
   }).join(' ');
   const note = rec.specialNote ? `<div class="note">📝 특이사항: <b>${esc(rec.specialNote)}</b></div>` : '';
-  const sms = rec.phone ? `<button class="small ghost" data-act="sms" data-id="${esc(rec.fileId)}">💬 확인 문자</button>` : '';
-  return `<div class="row" style="margin-top:6px">${categoryPill(rec)} ${parts} ${regularBadge(rec)} ${sms}</div>${note}`;
+  const sms = (rec.phone && !o.noSms) ? `<button class="small ghost" data-act="sms" data-id="${esc(rec.fileId)}">💬 확인 문자</button>` : '';
+  const cat = o.noCategory ? '' : categoryPill(rec);
+  const reg = o.noRegular ? '' : regularBadge(rec);
+  const row = (cat || parts || reg || sms) ? `<div class="row" style="margin-top:6px">${cat} ${parts} ${reg} ${sms}</div>` : '';
+  return row + note;
 }
 
 function taskCardCore(rec, task, opts) {
@@ -1060,7 +1160,7 @@ function renderHome() {
   html += `<div class="resSummary" id="homeResSummary" data-res-today="1">${esc(todaySummaryLine())}</div>`;
   html += `
     <div class="searchbox">
-      <input id="searchInput" data-input="search" placeholder="🔎 통화 내용·전체 대본 문구 검색 (예: 갤린더)" value="${esc(ui.draft.search != null ? ui.draft.search : ui.search)}" autocomplete="off">
+      <input id="searchInput" data-input="search" placeholder="🔎 통화 내용·대본 검색 (예: 갤린더)" value="${esc(ui.draft.search != null ? ui.draft.search : ui.search)}" autocomplete="off">
       ${ui.search ? `<button data-act="clear-search">✕</button>` : ''}
     </div>
     <div id="searchArea">${renderSearchResults()}</div>`;
@@ -1076,7 +1176,7 @@ function renderHome() {
 
   if (ui.homeSeg === 'queue') {
     const waiting = h.waiting || [];
-    html += `<div class="sectionTitle">⏳ 처리 대기 <span class="count">순번대로 1탭 등록</span></div>`;
+    html += `<div class="sectionTitle">⏳ 처리 대기 <span class="count">${waiting.length}건</span></div>`;
     html += waiting.length ? waiting.map(queueCard).join('') : `<div class="card"><div class="empty">대기 중인 약속·업무가 없습니다. 새 통화가 녹음되면 자동으로 정리됩니다.</div></div>`;
     const recent = (ui.snap.records || []).filter(r => r.done).sort((a, b) => b.processedAtMs - a.processedAtMs).slice(0, 3);
     if (recent.length) {
@@ -1134,14 +1234,13 @@ function recentRecordCard(rec) {
       ${categoryPill(rec)}
     </div>
     ${changeBadgeHtml(rec)}
-    <div style="margin-top:5px;font-size:13px">${done ? esc(rec.summary || '요약 없음') : `<span class="pill red">분석 실패</span>`}</div>
-    <div class="row" style="margin-top:5px">${briefBlock(rec)}</div>
+    ${done ? `<div class="summaryText" style="margin-top:6px;font-size:13px">${esc(rec.summary || '요약 없음')}</div>` : errorBoxHtml(rec)}
+    <div class="row" style="margin-top:6px">${briefBlock(rec, {noCategory:true, noRegular:true})}</div>
     ${tasks ? `<div style="margin-top:6px">${tasks}${more}</div>` : ''}
     <div class="actions">
       <button data-act="detail" data-id="${esc(rec.fileId)}">📋 대본·상세</button>
       ${playBtn}
       <button data-act="open-add-schedule" data-id="${esc(rec.fileId)}">📅 일정 추가</button>
-      ${!done && rec.durationMs > 0 ? `<button data-act="retry" data-id="${esc(rec.fileId)}">↻ 재시도</button>` : ''}
       ${btnArmed(key, '🗑️ 목록에서 삭제', '정말 삭제?', 'danger', `data-act="delete-record" data-id="${esc(rec.fileId)}" data-name="${esc(rec.displayName)}"`)}
     </div>
   </div>`;
@@ -1197,10 +1296,11 @@ function renderRecordings() {
       const tapped = !!(ui.justTapped && ui.justTapped.fileId === r.fileId && Date.now() < (ui.justTapped.until || 0));
       if (r.analysing) stateHtml = `<span class="pill blue flashTag">🔄 분석 중…</span>`;
       else if (qIdx >= 0) stateHtml = `<span class="pill blue ${tapped ? 'flashTag' : ''}">⏳ 대기 ${qIdx + 1}번</span>`;
-      else if (r.analyzed) stateHtml = `<span class="pill green">✓ 분석됨</span>`;
-      else if (r.failed) stateHtml = `<span class="pill red">분석 실패</span>`;
+      else if (r.analyzed && !(rec && !rec.done)) stateHtml = `<span class="pill green">✓ 분석됨</span>`;
+      else if (r.failed || (rec && !rec.done)) stateHtml = `<span class="pill red">분석 실패</span>`;
       else stateHtml = `<span class="pill">미분석</span>`;
       if (tapped) stateHtml = `<span class="pill blue flashTag">👆 방금 누른 항목</span> ` + stateHtml;
+      const failedNow = !!(r.failed || (rec && !rec.done));
       html += `<div class="card tight ${tapped ? 'tapFlash' : ''}" data-tap-id="${esc(r.fileId)}">
         <div class="recording">
           <div class="grow">
@@ -1211,10 +1311,10 @@ function renderRecordings() {
           ${stateHtml}
         </div>
         ${rec ? changeBadgeHtml(rec) : ''}
+        ${failedNow ? errorBoxHtml(rec || {fileId: r.fileId, error: r.error || ''}, {error: r.error || ''}) : ''}
         <div class="actions">
           <button class="primary small" data-act="analyze" data-id="${esc(r.fileId)}" ${(r.analysing || qIdx >= 0) ? 'disabled' : ''}>${qIdx >= 0 ? `⏳ 대기 ${qIdx + 1}번` : `🤖 ${esc(prov.label)}로 분석`}</button>
           ${rec ? `<button class="small" data-act="detail" data-id="${esc(r.fileId)}">📋 대본·상세</button>` : ''}
-          ${rec && !rec.done ? `<button class="small warn" data-act="retry" data-id="${esc(r.fileId)}">↻ 재시도</button>` : ''}
           <button class="small" data-act="open-external" data-id="${esc(r.fileId)}">원본 앱으로 열기</button>
           ${btnArmed(delKey, '🗑️ 목록에서 삭제', '정말 삭제?', 'small danger', `data-act="delete-record" data-id="${esc(r.fileId)}" data-name="${esc(r.displayName)}"`)}
         </div>
@@ -1379,7 +1479,35 @@ function renderReport() {
   return html;
 }
 
-// ───────────────────────── 설정 탭 ─────────────────────────
+// ───────────────────────── 설정 탭 (v15.1: 클린 섹션 · 접이식 가이드) ─────────────────────────
+function apiKeyGuideHtml(kind) {
+  const safe = `<div class="safeLine">🔒 키는 이 기기에만 저장되며 개발자에게 전송되지 않습니다.</div>`;
+  if (kind === 'groq') {
+    return `<details class="guide" data-dk="guide:groq" data-guide="groq">
+      <summary>🔑 1분 만에 무료 Groq API 키 발급</summary>
+      <div class="guideBody">
+        <ol>
+          <li><a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> 열기</li>
+          <li>로그인 후 <b>Create API Key</b> → 이름 입력 → 생성</li>
+          <li><code>gsk_…</code> 키를 복사해 위 칸에 붙여넣고 <b>저장</b></li>
+        </ol>
+        ${safe}
+      </div>
+    </details>`;
+  }
+  return `<details class="guide" data-dk="guide:gemini" data-guide="gemini">
+    <summary>🔑 1분 만에 무료 Gemini API 키 발급</summary>
+    <div class="guideBody">
+      <ol>
+        <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> 열기</li>
+        <li>구글 계정으로 로그인 → <b>Create API key</b></li>
+        <li><code>AIza…</code> 키를 복사해 위 칸에 붙여넣고 <b>저장</b></li>
+      </ol>
+      ${safe}
+    </div>
+  </details>`;
+}
+
 function renderSettings() {
   const st = ui.snap.state || {};
   const providers = ui.snap.providers || [];
@@ -1388,92 +1516,121 @@ function renderSettings() {
   const b = ui.snap.bridge || {};
   let html = '';
 
-  // AI 제공자
-  html += `<div class="sectionTitle">🧠 AI 제공자 <span class="count">전환 즉시 적용</span></div>`;
+  // ── AI 제공자 (컴팩트 선택 목록) ──
+  html += `<div class="sectionTitle">AI 제공자 <span class="count">전환 즉시 적용</span></div>`;
+  html += `<div class="card provList">`;
   providers.forEach(p => {
+    const keyPill = p.hasKey ? `<span class="pill green">키 있음 ${esc(p.maskedKey || '')}</span>` : `<span class="pill">키 없음</span>`;
+    html += `<div class="prov ${p.selected ? 'on' : ''}" data-act="select-provider" data-id="${esc(p.id)}">
+      <div class="row between">
+        <div class="row"><span class="dot"></span><b>${esc(p.label)}</b>${p.selected ? '<span class="pill blue" style="margin-left:8px">사용 중</span>' : ''}</div>
+        ${keyPill}
+      </div>
+      ${p.selected ? `<div class="sub provMeta">${esc(p.summary || '')}</div>` : ''}
+    </div>`;
+  });
+  html += `</div>`;
+
+  providers.filter(p => p.selected).forEach(p => {
     const armedKey = `keyclear:${p.id}`;
     const keyText = ui.draft['key_' + p.id] != null ? ui.draft['key_' + p.id] : '';
     const testing = st.keyTest && st.keyTest.provider === p.id;
-    html += `<div class="prov ${p.selected ? 'on' : ''}" data-act="select-provider" data-id="${p.id}">
-      <div class="row between"><div><span class="dot"></span><b>${esc(p.label)}</b> ${p.selected ? '<span class="pill blue">사용 중</span>' : ''}
-        ${p.hasKey ? `<span class="pill green">키 있음 ${esc(p.maskedKey || '')}</span>` : '<span class="pill red">키 없음</span>'}</div></div>
-      <div class="note">${esc(p.summary)}</div>
-      <div class="note">${esc(p.note)}</div>
+    html += `<div class="card keyCard">
+      <div class="field" style="margin-bottom:10px"><label>${esc(p.label)} API 키</label>
+        <input type="password" id="key_${p.id}" data-input="key_${p.id}" placeholder="${esc(p.keyHint)}" value="${esc(keyText)}" autocomplete="off">
+      </div>
+      <div class="actions" style="margin-top:0">
+        <button class="primary small" data-act="save-key" data-id="${esc(p.id)}">저장</button>
+        <button class="small" data-act="test-key" data-id="${esc(p.id)}">테스트</button>
+        ${btnArmed(armedKey, '지우기', '정말 지울까요?', 'small danger', `data-act="clear-key" data-id="${esc(p.id)}"`)}
+      </div>
+      ${testing && st.keyTest ? `<div class="note" style="color:${st.keyTest.testing ? '#2563eb' : st.keyTest.ok ? '#15803d' : '#dc2626'}">${st.keyTest.testing ? '확인 중…' : esc(st.keyTest.text)}</div>` : ''}
+      <div class="note">키는 ${esc(st.keyStorageLabel || 'AES-256 암호화 저장')}에 보관되고, 기존 Gemini 키는 그대로 유지됩니다.</div>
+      ${p.id === 'gemini' ? apiKeyGuideHtml('gemini') : ''}
     </div>`;
-    if (p.selected) {
-      html += `<div class="card tight">
-        <div class="field"><label>${esc(p.label)} API 키</label>
-          <input type="password" id="key_${p.id}" data-input="key_${p.id}" placeholder="${esc(p.keyHint)}" value="${esc(keyText)}" autocomplete="off">
-        </div>
-        <div class="actions">
-          <button class="primary small" data-act="save-key" data-id="${p.id}">저장</button>
-          <button class="small" data-act="test-key" data-id="${p.id}">테스트</button>
-          ${btnArmed(armedKey, '지우기', '정말 지울까요?', 'small danger', `data-act="clear-key" data-id="${p.id}"`)}
-        </div>
-        ${testing && st.keyTest ? `<div class="note" style="color:${st.keyTest.testing ? '#2563eb' : st.keyTest.ok ? '#15803d' : '#dc2626'}">${st.keyTest.testing ? '확인 중…' : esc(st.keyTest.text)}</div>` : ''}
-        <div class="note">키는 ${esc(st.keyStorageLabel || 'AES-256 암호화 저장')}에 보관되고, 기존 Gemini 키는 그대로 유지됩니다.</div>
-      </div>`;
-    }
   });
 
-  // v15.0: 1단계 전사 Groq Whisper 슬롯 + 2단계 고정확 분석 + 피클 검토 보내기
+  // v15.0: 1단계 전사 Groq Whisper 슬롯 + 2단계 고정확 분석
   const provSel = providers.find(p => p.selected) || {label:'Gemini'};
   const groqArmed = 'groqclear';
   const groqText = ui.draft['key_groq'] != null ? ui.draft['key_groq'] : '';
   const groqTesting = st.keyTest && st.keyTest.provider === 'groq';
-  // v15.0: 네이티브 브리지에 Groq/2단계 메서드가 있는 앱(v14.9+)인지. 구버전 앱에서는 웹만 먼저 뜨므로 안내한다.
   const groqBridge = NATIVE ? (typeof NATIVE.saveGroqKey === 'function') : true;
-  html += `<div class="sectionTitle">⚡ 1단계 전사 · Groq Whisper <span class="count">무료 키 · 선택</span></div>
-  <div class="card tight" data-section="groq-slot">
-    <div class="row between"><div><b>⚡ Groq Whisper</b> ${!groqBridge ? '<span class="pill red">새 앱 v14.9 설치 후 사용</span>' : st.hasGroqKey ? `<span class="pill green">키 있음 ${esc(st.groqKeyMasked || '')}</span>` : '<span class="pill red">키 없음 · Gemini 2단계로 자동</span>'}</div></div>
-    <div class="note">무료 Groq 키를 넣으면 1단계 전사를 <b>${esc(st.groqModel || 'whisper-large-v3-turbo')}</b>가 수 초 안에 끝내고, 2단계 일정·예약 추출만 ${esc(provSel.label)}가 합니다. 키가 없으면 자동으로 Gemini 2단계(전사 전용 → 추출 전용)로 폴백합니다.</div>
-    ${!groqBridge ? `<div class="note" style="color:#a16207">⚠️ 지금 설치된 앱(v14.8)에는 Groq 슬롯·2단계 엔진이 없어서, 이 설정은 v14.9 APK를 덮어쓰면 바로 동작합니다. (웹 화면은 자동 업데이트되어 아래 📋 피클 검토 보내기는 지금부터 바로 됩니다.)</div>` : ''}
-    <div class="field" style="margin-top:6px"><label>Groq API 키</label>
+  html += `<div class="sectionTitle">1단계 전사 · Groq Whisper <span class="count">무료 · 선택</span></div>
+  <div class="card" data-section="groq-slot">
+    <div class="row between" style="align-items:center">
+      <b>Groq Whisper</b>
+      <div>${!groqBridge ? '<span class="pill red">새 앱 v14.9 설치 후 사용</span>' : st.hasGroqKey ? `<span class="pill green">키 있음 ${esc(st.groqKeyMasked || '')}</span>` : '<span class="pill red">키 없음 · Gemini 2단계로 자동</span>'}</div>
+    </div>
+    <div class="note">모델 ${esc(st.groqModel || 'whisper-large-v3-turbo')} · 키를 넣으면 1단계 전사는 Groq Whisper가, 일정·예약 추출만 ${esc(provSel.label)}가 합니다. 키가 없으면 자동으로 Gemini 2단계로 동작합니다.</div>
+    ${!groqBridge ? `<div class="note" style="color:#a16207">⚠️ 지금 설치된 앱(v14.8)에는 Groq 슬롯·2단계 엔진이 없어서, v14.9 APK를 덮어쓰면 바로 동작합니다.</div>` : ''}
+    <div class="field" style="margin-top:10px"><label>Groq API 키 <span class="muted" style="font-weight:500">선택</span></label>
       <input type="password" id="key_groq" data-input="key_groq" placeholder="${esc(st.groqKeyHint || 'console.groq.com/keys 에서 무료 발급 (gsk_…)')}" value="${esc(groqText)}" autocomplete="off" ${groqBridge ? '' : 'disabled'}>
     </div>
-    <div class="actions">
+    <div class="actions" style="margin-top:8px">
       <button class="primary small" data-act="save-groq-key" ${groqBridge ? '' : 'disabled'}>저장</button>
       <button class="small" data-act="test-groq-key" ${groqBridge ? '' : 'disabled'}>테스트</button>
       ${st.hasGroqKey && groqBridge ? btnArmed(groqArmed, '지우기', '정말 지울까요?', 'small danger', 'data-act="clear-groq-key"') : ''}
-      <a class="btnLink" href="${esc(st.groqKeyUrl || 'https://console.groq.com/keys')}" target="_blank" rel="noopener">🔑 무료 키 발급</a>
     </div>
     ${groqTesting && st.keyTest ? `<div class="note" style="color:${st.keyTest.testing ? '#2563eb' : st.keyTest.ok ? '#15803d' : '#dc2626'}">${st.keyTest.testing ? '확인 중…' : esc(st.keyTest.text)}</div>` : ''}
-    <div class="note">지금 분석 방식: <b>${esc(st.analysisModeLabel || (groqBridge ? '' : 'Gemini 1회 통합 (v14.8 앱)'))}</b></div>
-    <div class="toggle" style="margin-top:6px"><div><b>2단계 고정확 분석</b><div class="note">전사 전용 → 일정·예약 추출 전용으로 나눠 호출 (기본 켜짐 · 끄면 Gemini 1회 통합)</div></div>
+    ${apiKeyGuideHtml('groq')}
+    <div class="statusLine">지금 분석 방식 · <b>${esc(st.analysisModeLabel || (groqBridge ? '' : 'Gemini 1회 통합 (v14.8 앱)'))}</b></div>
+    <div class="toggle" style="margin-top:6px"><div><b>2단계 고정확 분석</b><div class="note">전사 전용 → 일정·예약 추출 전용으로 나눠 호출</div></div>
       <label class="switch"><input type="checkbox" data-change="setTwoStage" ${st.twoStageAnalysis !== false ? 'checked' : ''} ${groqBridge ? '' : 'disabled'}><span></span></label></div>
-  </div>
-  <div class="sectionTitle">📋 피클 검토 보내기 <span class="count">1탭 복사 · 드라이브</span></div>
-  <div class="card tight" data-section="pickle-review">
-    <div class="note">통화 상세보기의 <b>📋 피클 검토용 복사</b> 버튼을 누르면 번호·시각·요약·업무·전체 대본이 한 번에 복사됩니다. 피클 채팅에 붙여넣거나, 구글 드라이브 <b>CallContext-검토대기</b> 폴더에 .txt로 올리면 피클이 5분마다 확인해 교차 검토합니다.</div>
+  </div>`;
+
+  // v15.1: 외부 AI 전송 · 개인정보 안심 고지 (접힘)
+  html += `<details class="guide" data-dk="guide:privacy" data-guide="privacy">
+    <summary>🔒 개인정보 · 외부 AI 전송 안내</summary>
+    <div class="guideBody">통화 음성·대본은 입력하신 API 키로 Gemini/Groq에 직접 분석 요청되며, 별도 앱 서버에 저장되지 않습니다. 키와 기록은 이 기기에만 보관됩니다.</div>
+  </details>`;
+
+  // 피클 검토 보내기
+  html += `<div class="sectionTitle">피클 검토 보내기 <span class="count">1탭 복사 · 드라이브</span></div>
+  <div class="card" data-section="pickle-review">
+    <div class="note" style="margin-top:0">통화 상세의 <b>📋 피클 검토용 복사</b>를 누르면 요약·업무·전체 대본이 한 번에 복사됩니다. 피클 채팅에 붙여넣거나, 구글 드라이브 <b>CallContext-검토대기</b> 폴더에 .txt로 올리면 피클이 5분마다 확인해 교차 검토합니다.</div>
     <div class="actions">
       <a class="btnLink" href="https://drive.google.com/drive/folders/1jMcCvQk6QgVJUogzsT6A0cU0wc8J6d7n" target="_blank" rel="noopener">📁 CallContext-검토대기 열기</a>
     </div>
   </div>`;
 
-  // 자동 · 일정
-  html += `<div class="sectionTitle">⚙️ 자동 · 일정</div><div class="card tight">
-    <div class="toggle"><div><b>자동 통화 감시</b><div class="note">새 녹음이 생기면 자동 감지·분석·캘린더 등록</div></div>
-      <label class="switch"><input type="checkbox" data-change="setAuto" ${st.autoEnabled ? 'checked' : ''}><span></span></label></div>
-    <div class="toggle"><div><b>일정 10분 전 알림</b><div class="note">등록하는 캘린더 일정에 알림 포함</div></div>
-      <label class="switch"><input type="checkbox" data-change="setReminder" ${st.reminderEnabled ? 'checked' : ''}><span></span></label></div>
-    <div class="field" style="margin-top:8px"><label>미팅 조율(시간·장소 변경) 시 기존 일정 처리</label>
-      <select data-change="setReschedulePolicy">${(st.reschedulePolicies || []).map(p => `<option value="${esc(p.key)}" ${p.key === st.reschedulePolicy ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select>
-      <div class="note">${esc(((st.reschedulePolicies || []).find(p => p.key === st.reschedulePolicy) || {}).description || '')}</div>
-    </div>
-    ${(() => { const acts = st.calendarLinkActions || [{key:'play', label:'통화 맥락 앱에서 바로 재생(추천)', description:'일정 링크를 누르면 통화 맥락 앱에서 해당 녹취 파일·전체 대본·발언 구간을 바로 엽니다. (기본값)'}, {key:'samsung_file', label:'삼성 음성 녹음에 파일 바로 넘기기(미니 플레이어)', description:'일정 링크를 누르면 그 녹음 파일 자체를 삼성 음성 녹음 앱에 넘겨 미니 플레이어로 엽니다. 넘기지 못하면 통화 맥락 앱에서 재생합니다.'}, {key:'samsung', label:'삼성 음성 녹음 목록 열기 + 파일명 복사', description:'일정 링크를 누르면 파일명·통화 시각을 클립보드에 복사하고 삼성 음성 녹음 앱 목록을 엽니다. 삼성 앱이 없으면 통화 맥락 앱에서 그 구간을 재생합니다.'}]; const cur = st.calendarLinkAction || 'play'; const curAct = acts.find(a => a.key === cur) || acts[0]; return `<div class="field"><label>캘린더 일정 링크를 눌렀을 때</label>
-      <select data-change="setCalendarLinkAction">${acts.map(a => `<option value="${esc(a.key)}" ${a.key === cur ? 'selected' : ''}>${esc(a.label)}</option>`).join('')}</select>
-      <div class="note">${esc(curAct.description || '')}</div>
-    </div>`; })()}
-    <div class="field"><label>저장할 캘린더</label>
-      <select data-change="selectCalendar">
-        <option value="0" ${!st.selectedCalendarId ? 'selected' : ''}>자동 선택 (구글 기본 → 첫 캘린더)</option>
-        ${cals.map(c => `<option value="${c.id}" ${c.id === st.selectedCalendarId ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}
-      </select>
-      <div class="note">${esc(st.calendarName || '')}${cals.length ? '' : ' · 캘린더 권한을 허용하면 선택할 수 있습니다'}</div>
-    </div>
-  </div>`;
+  // v14.7: 연락처 권한이 없을 때만 눈에 띄는 안내 (접힌 그룹 밖)
+  if (st.contactsPermissionGranted === false) {
+    html += `<div class="card permAlert" data-perm="contacts" style="border-color:var(--primary-line);background:#f7faff">
+      <div class="row between" style="align-items:flex-start">
+        <div class="grow"><b>📇 연락처 번호 표시</b><div class="note">저장된 연락처로 걸려온 통화도 번호를 보여 줍니다. (기기 안에서만 사용)</div></div>
+        <button class="small primary" data-act="request-contacts-permission">연락처 권한 허용</button>
+      </div>
+    </div>`;
+  }
 
-  // 기능 ON/OFF
+  // 접힌 그룹: 자동 · 일정
+  html += `<details class="group" data-dk="group:auto">
+    <summary>자동 · 일정<span class="sumMeta">${st.autoEnabled ? '자동 감시 ON' : '자동 감시 OFF'} · ${st.reminderEnabled ? '알림 ON' : '알림 OFF'}</span></summary>
+    <div class="groupBody">
+      <div class="toggle"><div><b>자동 통화 감시</b><div class="note">새 녹음이 생기면 자동 감지·분석·캘린더 등록</div></div>
+        <label class="switch"><input type="checkbox" data-change="setAuto" ${st.autoEnabled ? 'checked' : ''}><span></span></label></div>
+      <div class="toggle"><div><b>일정 10분 전 알림</b><div class="note">등록하는 캘린더 일정에 알림 포함</div></div>
+        <label class="switch"><input type="checkbox" data-change="setReminder" ${st.reminderEnabled ? 'checked' : ''}><span></span></label></div>
+      <div class="field" style="margin-top:10px"><label>미팅 조율(시간·장소 변경) 시 기존 일정 처리</label>
+        <select data-change="setReschedulePolicy">${(st.reschedulePolicies || []).map(p => `<option value="${esc(p.key)}" ${p.key === st.reschedulePolicy ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select>
+        <div class="note">${esc(((st.reschedulePolicies || []).find(p => p.key === st.reschedulePolicy) || {}).description || '')}</div>
+      </div>
+      ${(() => { const acts = st.calendarLinkActions || [{key:'play', label:'통화 맥락 앱에서 바로 재생(추천)', description:'일정 링크를 누르면 통화 맥락 앱에서 해당 녹취 파일·전체 대본·발언 구간을 바로 엽니다. (기본값)'}, {key:'samsung_file', label:'삼성 음성 녹음에 파일 바로 넘기기(미니 플레이어)', description:'일정 링크를 누르면 그 녹음 파일 자체를 삼성 음성 녹음 앱에 넘겨 미니 플레이어로 엽니다. 넘기지 못하면 통화 맥락 앱에서 재생합니다.'}, {key:'samsung', label:'삼성 음성 녹음 목록 열기 + 파일명 복사', description:'일정 링크를 누르면 파일명·통화 시각을 클립보드에 복사하고 삼성 음성 녹음 앱 목록을 엽니다. 삼성 앱이 없으면 통화 맥락 앱에서 그 구간을 재생합니다.'}]; const cur = st.calendarLinkAction || 'play'; const curAct = acts.find(a => a.key === cur) || acts[0]; return `<div class="field"><label>캘린더 일정 링크를 눌렀을 때</label>
+        <select data-change="setCalendarLinkAction">${acts.map(a => `<option value="${esc(a.key)}" ${a.key === cur ? 'selected' : ''}>${esc(a.label)}</option>`).join('')}</select>
+        <div class="note">${esc(curAct.description || '')}</div>
+      </div>`; })()}
+      <div class="field"><label>저장할 캘린더</label>
+        <select data-change="selectCalendar">
+          <option value="0" ${!st.selectedCalendarId ? 'selected' : ''}>자동 선택 (구글 기본 → 첫 캘린더)</option>
+          ${cals.map(c => `<option value="${c.id}" ${c.id === st.selectedCalendarId ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}
+        </select>
+        <div class="note">${esc(st.calendarName || '')}${cals.length ? '' : ' · 캘린더 권한을 허용하면 선택할 수 있습니다'}</div>
+      </div>
+    </div>
+  </details>`;
+
+  // 접힌 그룹: 기능 ON/OFF
   const feats = [
     ['oneTouch','1탭 바로 캘린더 등록','끄면 등록 전에 한 번 확인합니다', st.featureOneTouchRegister],
     ['fuzzy','오타·유사 발음 추론','갤린더→캘린더, 일벙→일정', st.featureFuzzyMatch],
@@ -1483,83 +1640,103 @@ function renderSettings() {
     ['widgetQuick','위젯 빠른 체크/수정','위젯에서 1탭 완료·메모 수정', st.featureWidgetQuick],
     ['overlapAlert','시간 겹침 알림','±30분 겹치는 약속 배지·팝업', st.featureOverlapAlert]
   ];
-  html += `<div class="sectionTitle">🔧 기능 ON/OFF</div><div class="card tight">${feats.map(([k, title, desc, val]) => `
-    <div class="toggle"><div><b>${esc(title)}</b><div class="note">${esc(desc)}</div></div>
-      <label class="switch"><input type="checkbox" data-change="setFeature" data-key="${k}" ${val ? 'checked' : ''}><span></span></label></div>`).join('')}
-  </div>`;
-
-  // 맞춤 단어
-  const limitLabel = st.keywordLimit === -1 ? '무제한' : (st.keywordLimit || 3) + '개';
-  html += `<div class="sectionTitle">🏷️ 맞춤 단어 <span class="count">내 단어 ${kw.customCount || 0} / ${limitLabel}</span></div>
-  <div class="card tight">
-    <div class="tiny muted">기본 말투 (한도 미포함 ${kw.defaultCount || 0}/${kw.presetCount || 8})</div>
-    <div style="margin-top:4px">${(kw.preset || []).map(p => {
-      const on = (kw.defaults || []).includes(p);
-      return `<span class="kw ${on ? 'on' : ''}">${esc(p)} <button data-act="toggle-preset" data-word="${esc(p)}" data-on="${on ? '1' : '0'}">${on ? '×' : '+'}</button></span>`;
-    }).join('')}</div>
-    <div class="tiny muted" style="margin-top:6px">내가 추가한 단어 (한도 적용)</div>
-    <div style="margin-top:4px">${(kw.customs || []).length ? (kw.customs || []).map(c => `<span class="kw">${esc(c)} <button data-act="remove-keyword" data-word="${esc(c)}">×</button></span>`).join('') : '<span class="tiny muted">없음</span>'}</div>
-    <div class="row" style="margin-top:6px">
-      <input id="kwInput" data-input="kwInput" class="grow" placeholder="단어·문구 추가 (예: 견적 미팅)" value="${esc(ui.draft.kwInput || '')}">
-      <button class="primary small" data-act="add-keyword">추가</button>
-      <button class="small" data-act="restore-keywords">기본값 복원</button>
+  const featOn = feats.filter(f => !!f[3]).length;
+  html += `<details class="group" data-dk="group:features">
+    <summary>기능 ON/OFF<span class="sumMeta">${featOn}/${feats.length} 켜짐</span></summary>
+    <div class="groupBody">${feats.map(([k, title, desc, val]) => `
+      <div class="toggle"><div><b>${esc(title)}</b><div class="note">${esc(desc)}</div></div>
+        <label class="switch"><input type="checkbox" data-change="setFeature" data-key="${k}" ${val ? 'checked' : ''}><span></span></label></div>`).join('')}
     </div>
-  </div>`;
-
-  // 백업·복구
-  html += `<div class="sectionTitle">💾 백업 · 재설치 자동 복구</div><div class="card tight">
-    <div class="toggle"><div><b>재설치 시 API 키·기록 자동 복구</b><div class="note">앱을 지웠다 다시 깔아도 첫 실행에서 되살립니다</div></div>
-      <label class="switch"><input type="checkbox" data-change="setAutoBackup" ${st.autoBackup ? 'checked' : ''}><span></span></label></div>
-    <div class="note">마지막 백업: ${esc(st.lastBackupLabel || '아직 없음')}${st.backupPlace ? ' · ' + esc(st.backupPlace) : ''}</div>
-    <div class="actions">
-      <button class="small" data-act="backup-now">💾 지금 백업</button>
-      <button class="small" data-act="copy-backup">🔑 키·기록 백업 복사</button>
-      <button class="small" data-act="restore-clipboard">📥 붙여넣기 복구</button>
-      <button class="small" data-act="restore-file">📂 백업 파일에서 복구</button>
-    </div>
-    ${st.keyRepairNote ? `<div class="note">${esc(st.keyRepairNote)}</div>` : ''}
-  </div>`;
-
-  // 권한 · 위젯
-  html += `<div class="sectionTitle">🔐 권한 · 위젯</div><div class="card tight">
-    <div class="row between"><div><b>권한</b><div class="note">${st.permissionsGranted ? '녹음 파일·캘린더 권한 모두 허용됨' : '부족: ' + esc((st.missingPermissions || []).join(', '))}</div></div>
-      <button class="small ${st.permissionsGranted ? '' : 'primary'}" data-act="request-permissions">${st.permissionsGranted ? '다시 확인' : '권한 허용'}</button></div>
-    ${st.contactsPermissionGranted === false ? `<div class="row between" style="margin-top:8px"><div><b>📇 연락처 번호 표시</b><div class="note">저장된 연락처로 걸려온 통화도 번호를 보여 줍니다. (기기 안에서만 사용)</div></div>
-      <button class="small" data-act="request-contacts-permission">연락처 권한 허용</button></div>` : ''}
-    <div class="row between" style="margin-top:8px"><div><b>홈 화면 위젯</b><div class="note">1×1 ~ 큰 캘린더 크기, 위젯에서 바로 체크·메모 수정</div></div>
-      <button class="small" data-act="widget-pin">위젯 추가</button></div>
-  </div>`;
-
-  // 플랜·광고
-  html += `<div class="sectionTitle">💎 플랜 · 광고 <span class="count">${esc(st.planTitle || '')}</span></div><div class="card tight">
-    <div class="toggle"><div><b>광고 제거 패스 미리보기</b><div class="note">화면 동선 확인용 (실제 결제 아님)</div></div>
-      <label class="switch"><input type="checkbox" data-change="setAdsRemovedPreview" ${st.adsRemovedPreview ? 'checked' : ''}><span></span></label></div>
-    <div class="toggle"><div><b>Pro 구독 미리보기</b><div class="note">출시 예정 — 키 없이 분석·아침 브리핑</div></div>
-      <label class="switch"><input type="checkbox" data-change="setProPreview" ${st.proPreview ? 'checked' : ''}><span></span></label></div>
-    <div class="actions"><button class="small" data-act="test-ad">전면 광고 미리 보기</button></div>
-    <div style="margin-top:8px">${(ui.snap.plans || []).map(p => `<div class="card tight" style="margin-bottom:6px;${p.highlighted ? 'border-color:#93b4ff;background:#f5f9ff' : ''}">
-      <div class="row between"><b>${esc(p.title)}</b><span class="pill ${p.highlighted ? 'blue' : ''}">${esc(p.price)} / ${esc(p.period)}${p.badge ? ' · ' + esc(p.badge) : ''}</span></div>
-      <div class="note">${esc(p.description)}</div>
-      <div class="tiny muted" style="margin-top:3px">${(p.features || []).map(f => '· ' + esc(f)).join('<br>')}</div></div>`).join('')}</div>
-  </div>`;
-
-  // 필터·추출 기준
-  const g = ui.snap.filterGuide || {};
-  html += `<details class="guide"><summary>📋 필터 · 추출 기준 보기</summary>
-    <div class="tiny muted" style="margin-top:6px"><b>포함 폴더</b><br>${(g.includedFolders || []).map(esc).join('<br>')}</div>
-    <div class="tiny muted" style="margin-top:6px"><b>제외 폴더</b><br>${(g.excludedFolders || []).map(esc).join('<br>')}</div>
-    <div class="tiny muted" style="margin-top:6px"><b>추출 규칙</b><br>${(g.extractionRules || []).map(r => '· ' + esc(r.title) + ' — ' + esc(r.detail)).join('<br>')}</div>
-    <div class="tiny muted" style="margin-top:6px"><b>기한 모호 처리</b><br>${(g.vaguePolicy || []).map(esc).join('<br>')}</div>
-    <div class="tiny muted" style="margin-top:6px">프롬프트 반영 맞춤 단어 최대 ${g.promptKeywordLimit || 50}개</div>
   </details>`;
 
-  // 고급 · 버전
-  html += `<div class="sectionTitle">🧹 고급</div><div class="card tight">
-    <div class="row between"><div><b>내 기록 전체 초기화</b><div class="note">통화 기록·메모·음성 체크·추가 단어 (API 키·기능 설정은 유지)</div></div></div>
-    <div class="actions">${btnArmed('reset-all', '🗑 내 기록 전체 초기화', '정말 모두 지울까요?', 'danger', 'data-act="reset-all"')}</div>
-  </div>`;
+  // 접힌 그룹: 맞춤 단어
+  const limitLabel = st.keywordLimit === -1 ? '무제한' : (st.keywordLimit || 3) + '개';
+  html += `<details class="group" data-dk="group:keywords">
+    <summary>맞춤 단어<span class="sumMeta">내 단어 ${kw.customCount || 0} / ${limitLabel}</span></summary>
+    <div class="groupBody">
+      <div class="tiny muted" style="margin-top:8px">기본 말투 (한도 미포함 ${kw.defaultCount || 0}/${kw.presetCount || 8})</div>
+      <div style="margin-top:4px">${(kw.preset || []).map(p => {
+        const on = (kw.defaults || []).includes(p);
+        return `<span class="kw ${on ? 'on' : ''}">${esc(p)} <button data-act="toggle-preset" data-word="${esc(p)}" data-on="${on ? '1' : '0'}">${on ? '×' : '+'}</button></span>`;
+      }).join('')}</div>
+      <div class="tiny muted" style="margin-top:8px">내가 추가한 단어 (한도 적용)</div>
+      <div style="margin-top:4px">${(kw.customs || []).length ? (kw.customs || []).map(c => `<span class="kw">${esc(c)} <button data-act="remove-keyword" data-word="${esc(c)}">×</button></span>`).join('') : '<span class="tiny muted">없음</span>'}</div>
+      <div class="row" style="margin-top:8px">
+        <input id="kwInput" data-input="kwInput" class="grow" placeholder="단어·문구 추가 (예: 견적 미팅)" value="${esc(ui.draft.kwInput || '')}">
+        <button class="primary small" data-act="add-keyword">추가</button>
+        <button class="small" data-act="restore-keywords">기본값 복원</button>
+      </div>
+    </div>
+  </details>`;
+
+  // 접힌 그룹: 백업 · 복구
+  html += `<details class="group" data-dk="group:backup">
+    <summary>백업 · 재설치 복구<span class="sumMeta">${st.autoBackup ? '자동 백업 ON' : '자동 백업 OFF'}</span></summary>
+    <div class="groupBody">
+      <div class="toggle"><div><b>재설치 시 API 키·기록 자동 복구</b><div class="note">앱을 지웠다 다시 깔아도 첫 실행에서 되살립니다</div></div>
+        <label class="switch"><input type="checkbox" data-change="setAutoBackup" ${st.autoBackup ? 'checked' : ''}><span></span></label></div>
+      <div class="note">마지막 백업: ${esc(st.lastBackupLabel || '아직 없음')}${st.backupPlace ? ' · ' + esc(st.backupPlace) : ''}</div>
+      <div class="actions">
+        <button class="small" data-act="backup-now">💾 지금 백업</button>
+        <button class="small" data-act="copy-backup">🔑 키·기록 백업 복사</button>
+        <button class="small" data-act="restore-clipboard">📥 붙여넣기 복구</button>
+        <button class="small" data-act="restore-file">📂 백업 파일에서 복구</button>
+      </div>
+      ${st.keyRepairNote ? `<div class="note">${esc(st.keyRepairNote)}</div>` : ''}
+    </div>
+  </details>`;
+
+  // 접힌 그룹: 권한 · 위젯
+  html += `<details class="group" data-dk="group:permissions">
+    <summary>권한 · 위젯<span class="sumMeta">${st.permissionsGranted ? '권한 허용됨' : '권한 필요'}</span></summary>
+    <div class="groupBody">
+      <div class="row between" style="padding:10px 0"><div><b>권한</b><div class="note">${st.permissionsGranted ? '녹음 파일·캘린더 권한 모두 허용됨' : '부족: ' + esc((st.missingPermissions || []).join(', '))}</div></div>
+        <button class="small ${st.permissionsGranted ? '' : 'primary'}" data-act="request-permissions">${st.permissionsGranted ? '다시 확인' : '권한 허용'}</button></div>
+      <div class="row between" style="padding:10px 0"><div><b>홈 화면 위젯</b><div class="note">1×1 ~ 큰 캘린더 크기, 위젯에서 바로 체크·메모 수정</div></div>
+        <button class="small" data-act="widget-pin">위젯 추가</button></div>
+    </div>
+  </details>`;
+
+  // 접힌 그룹: 플랜 · 광고
+  html += `<details class="group" data-dk="group:plan">
+    <summary>플랜 · 광고<span class="sumMeta">${esc(st.planTitle || '')}</span></summary>
+    <div class="groupBody">
+      <div class="toggle"><div><b>광고 제거 패스 미리보기</b><div class="note">화면 동선 확인용 (실제 결제 아님)</div></div>
+        <label class="switch"><input type="checkbox" data-change="setAdsRemovedPreview" ${st.adsRemovedPreview ? 'checked' : ''}><span></span></label></div>
+      <div class="toggle"><div><b>Pro 구독 미리보기</b><div class="note">출시 예정 — 키 없이 분석·아침 브리핑</div></div>
+        <label class="switch"><input type="checkbox" data-change="setProPreview" ${st.proPreview ? 'checked' : ''}><span></span></label></div>
+      <div class="actions"><button class="small" data-act="test-ad">전면 광고 미리 보기</button></div>
+      <div style="margin-top:10px">${(ui.snap.plans || []).map(p => `<div class="card tight" style="margin-bottom:8px;${p.highlighted ? 'border-color:#93b4ff;background:#f7faff' : ''}">
+        <div class="row between"><b>${esc(p.title)}</b><span class="pill ${p.highlighted ? 'blue' : ''}">${esc(p.price)} / ${esc(p.period)}${p.badge ? ' · ' + esc(p.badge) : ''}</span></div>
+        <div class="note">${esc(p.description)}</div>
+        <div class="tiny muted" style="margin-top:3px">${(p.features || []).map(f => '· ' + esc(f)).join('<br>')}</div></div>`).join('')}</div>
+    </div>
+  </details>`;
+
+  // 필터·추출 기준 (접힘)
+  const g = ui.snap.filterGuide || {};
+  html += `<details class="guide" data-dk="guide:filter">
+    <summary>📋 필터 · 추출 기준</summary>
+    <div class="guideBody">
+      <div class="tiny muted"><b>포함 폴더</b><br>${(g.includedFolders || []).map(esc).join('<br>')}</div>
+      <div class="tiny muted" style="margin-top:6px"><b>제외 폴더</b><br>${(g.excludedFolders || []).map(esc).join('<br>')}</div>
+      <div class="tiny muted" style="margin-top:6px"><b>추출 규칙</b><br>${(g.extractionRules || []).map(r => '· ' + esc(r.title) + ' — ' + esc(r.detail)).join('<br>')}</div>
+      <div class="tiny muted" style="margin-top:6px"><b>기한 모호 처리</b><br>${(g.vaguePolicy || []).map(esc).join('<br>')}</div>
+      <div class="tiny muted" style="margin-top:6px">프롬프트 반영 맞춤 단어 최대 ${g.promptKeywordLimit || 50}개</div>
+    </div>
+  </details>`;
+
+  // 접힌 그룹: 고급
+  html += `<details class="group" data-dk="group:advanced">
+    <summary>고급<span class="sumMeta">내 기록 초기화</span></summary>
+    <div class="groupBody">
+      <div class="row between" style="padding-top:8px"><div><b>내 기록 전체 초기화</b><div class="note">통화 기록·메모·음성 체크·추가 단어 (API 키·기능 설정은 유지)</div></div></div>
+      <div class="actions">${btnArmed('reset-all', '🗑 내 기록 전체 초기화', '정말 모두 지울까요?', 'danger', 'data-act="reset-all"')}</div>
+    </div>
+  </details>`;
+
   html += `<div class="card tight tiny muted">
-    앱 v${esc(b.appVersion || '14.3')} (code ${b.appCode || 18}) · 웹 UI v${esc(b.webUiVersion || WEB_UI_VERSION)} · 브리지 v${b.version || 1}<br>
+    앱 v${esc(b.appVersion || '14.3')} (code ${b.appCode || 18}) · 웹 UI v${esc(b.webUiVersion || WEB_UI_VERSION)} · 브리지 v${esc(b.version || 1)}<br>
     웹 주소 <code>${esc(b.webUrl || 'https://glpglp-star.github.io/CallContext/')}</code><br>
     ${b.remoteLoaded ? 'GitHub Pages 최신 화면을 불러왔습니다 (자동 업데이트 ON)' : b.usingFallback ? '로컬 번들(오프라인)로 열었습니다' : '웹 화면을 불러오는 중'}<br>
     앱 재설치 없이 화면·문구·AI 프롬프트가 자동 업데이트됩니다.
@@ -1773,20 +1950,25 @@ function renderModal() {
           <div class="tiny muted" style="margin-top:2px">${esc(rec.recordedLabel || rec.callDate)} · ${esc(rec.durationLabel || '')} · ${esc(rec.sourceLabel || '')}</div></div>
         <button class="ghost" data-act="close-detail">닫기 ✕</button>
       </div>
-      <div class="row">${categoryPill(rec)} ${rec.demo ? '<span class="pill">샘플 체험</span>' : ''} ${regularBadge(rec, {hideFirst:true})}</div>
-      ${briefBlock(rec)}
-      <div class="small" style="margin-top:6px"><b>요약</b> · ${esc(rec.summary || '없음')}</div>
+      <div class="row metaRow">${categoryPill(rec)} ${rec.demo ? '<span class="pill">샘플 체험</span>' : ''} ${regularBadge(rec, {hideFirst:true})} ${rec.phone ? `<button class="small ghost" data-act="sms" data-id="${esc(rec.fileId)}">💬 확인 문자</button>` : ''}</div>
+      ${briefBlock(rec, {noCategory:true, noRegular:true, noSms:true, noParts:true})}
+      <div class="summaryText" style="margin-top:10px"><b>요약</b> · ${esc(rec.summary || '없음')}</div>
       <div class="actions">
         ${rec.durationMs > 0 ? `<button class="primary small" data-act="play" data-id="${esc(rec.fileId)}" data-sec="0">▶ 처음부터 듣기</button>` : ''}
-        <button class="small" data-act="copy-record" data-id="${esc(rec.fileId)}">📋 요약 복사</button>
         <button class="primary small" data-act="copy-pickle-review" data-id="${esc(rec.fileId)}">📋 피클 검토용 복사</button>
-        <button class="small" data-act="share-record" data-id="${esc(rec.fileId)}">📤 공유</button>
-        ${rec.durationMs > 0 ? `<button class="small" data-act="open-external" data-id="${esc(rec.fileId)}">🎙️ 원본 앱으로 열기</button>` : ''}
       </div>
-      <div class="actions">
-        ${(rec.transcriptCount || 0) > 0 ? `<button class="small" data-act="reanalyze-transcript" data-id="${esc(rec.fileId)}">🤖 ${esc(prov.label)}로 대본 재분석</button>` : ''}
-        ${btnArmed(key, '🗑️ 목록에서 삭제', '정말 삭제?', 'danger', `data-act="delete-record" data-id="${esc(rec.fileId)}" data-name="${esc(rec.displayName)}"`)}
-      </div>
+      <details class="guide" data-dk="detail:more">
+        <summary>더보기 · 복사 · 공유 · 재분석 · 삭제</summary>
+        <div class="guideBody" style="padding-top:0">
+          <div class="actions" style="margin-top:0">
+            <button class="small" data-act="copy-record" data-id="${esc(rec.fileId)}">📋 요약 복사</button>
+            <button class="small" data-act="share-record" data-id="${esc(rec.fileId)}">📤 공유</button>
+            ${rec.durationMs > 0 ? `<button class="small" data-act="open-external" data-id="${esc(rec.fileId)}">🎙️ 원본 앱으로 열기</button>` : ''}
+            ${(rec.transcriptCount || 0) > 0 ? `<button class="small" data-act="reanalyze-transcript" data-id="${esc(rec.fileId)}">🤖 ${esc(prov.label)}로 대본 재분석</button>` : ''}
+            ${btnArmed(key, '🗑️ 목록에서 삭제', '정말 삭제?', 'danger', `data-act="delete-record" data-id="${esc(rec.fileId)}" data-name="${esc(rec.displayName)}"`)}
+          </div>
+        </div>
+      </details>
       ${docsHtml}
       <div class="sectionTitle">✅ 업무·일정 <span class="count">${(rec.tasks || []).length}건</span></div>
       ${tasksHtml || '<div class="empty">추출된 업무가 없습니다.</div>'}
@@ -1805,6 +1987,9 @@ function renderModal() {
   const prevModal = prevSheet ? (prevSheet.getAttribute('data-modal') || '') : '';
   const prevScroll = prevSheet ? prevSheet.scrollTop : 0;
   root.innerHTML = html;
+  root.querySelectorAll('details[data-dk]').forEach(d => {
+    if (ui.openDetails && ui.openDetails.has(d.dataset.dk)) d.open = true;
+  });
   if (prevScroll > 0) {
     const nextSheet = root.querySelector(`.sheet[data-modal="${prevModal}"]`);
     if (nextSheet) nextSheet.scrollTop = prevScroll;
@@ -1867,6 +2052,14 @@ document.addEventListener('input', (e) => {
   }
 });
 
+document.addEventListener('toggle', (e) => {
+  // v15.1: 접이식 가이드·설정 그룹의 열림 상태를 기억한다(다시 그려도 유지, 스크롤 안 튐).
+  const d = e.target;
+  if (!d || d.tagName !== 'DETAILS' || !d.dataset || !d.dataset.dk) return;
+  if (!ui.openDetails) ui.openDetails = new Set();
+  if (d.open) ui.openDetails.add(d.dataset.dk); else ui.openDetails.delete(d.dataset.dk);
+}, true);
+
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (!el.dataset) return;
@@ -1894,6 +2087,7 @@ document.addEventListener('click', (e) => {
   const name = el.dataset.name || '';
 
   if (actName === 'tab') { ui.tab = el.dataset.tab; ui.draft = {}; ui.search = ''; ui.searchRes = null; window.scrollTo(0, 0); renderAll(); return; }
+  if (actName === 'open-settings') { ui.modal = null; ui.modalData = null; ui.detailId = null; ui.detailRecord = null; ui.historyKey = null; ui.tab = 'settings'; window.scrollTo(0, 0); renderAll(); return; }
   if (actName === 'refresh') { refresh(); showToast('새로고침했습니다.'); return; }
   if (actName === 'undo') {
     act('undo'); ui.undo = null; renderUndo(); showToast('방금 처리한 일을 되돌렸습니다.'); setTimeout(refresh, 300); return;
