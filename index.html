@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>통화AI앱 v15.1</title>
+<title>통화AI앱 v15.2</title>
 <style>
 /* v15.1 — 미니멀 · 클린 · 여백 중심 (공용 클래스 이름·구조는 v15.0과 100% 호환) */
 :root{
@@ -223,7 +223,7 @@ button.pill.regularBadge:active{transform:scale(.98);}
 <body>
 <div id="undoBar"></div>
 <header>
-  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v15.1</span></div>
+  <div class="brand">통화AI앱 <span class="ver" id="webVer">웹 UI v15.2</span></div>
   <div class="hdr-right">
     <span id="providerChip">Gemini</span>
     <button class="icon-btn" data-act="refresh" title="새로고침">⟳</button>
@@ -249,7 +249,7 @@ button.pill.regularBadge:active{transform:scale(.98);}
    ===================================================================== */
 'use strict';
 
-const WEB_UI_VERSION = '15.1';
+const WEB_UI_VERSION = '15.2';
 const NATIVE = (typeof window.CallBridge !== 'undefined' && window.CallBridge) ? window.CallBridge : (window.__CC_NATIVE__ ? window.CallBridge : null);
 if (NATIVE && document.body) document.body.classList.add('native-inset');
 let MOCK = null;
@@ -1554,6 +1554,7 @@ function renderSettings() {
   const provSel = providers.find(p => p.selected) || {label:'Gemini'};
   const groqArmed = 'groqclear';
   const groqText = ui.draft['key_groq'] != null ? ui.draft['key_groq'] : '';
+  const groqWords = ui.draft['groq_words'] != null ? ui.draft['groq_words'] : (st.groqCustomWords || '');
   const groqTesting = st.keyTest && st.keyTest.provider === 'groq';
   const groqBridge = NATIVE ? (typeof NATIVE.saveGroqKey === 'function') : true;
   html += `<div class="sectionTitle">1단계 전사 · Groq Whisper <span class="count">무료 · 선택</span></div>
@@ -1562,7 +1563,7 @@ function renderSettings() {
       <b>Groq Whisper</b>
       <div>${!groqBridge ? '<span class="pill red">새 앱 v14.9 설치 후 사용</span>' : st.hasGroqKey ? `<span class="pill green">키 있음 ${esc(st.groqKeyMasked || '')}</span>` : '<span class="pill red">키 없음 · Gemini 2단계로 자동</span>'}</div>
     </div>
-    <div class="note">모델 ${esc(st.groqModel || 'whisper-large-v3-turbo')} · 키를 넣으면 1단계 전사는 Groq Whisper가, 일정·예약 추출만 ${esc(provSel.label)}가 합니다. 키가 없으면 자동으로 Gemini 2단계로 동작합니다.</div>
+    <div class="note">모델 <b>${esc(st.groqModel || 'whisper-large-v3-turbo')}</b> · 키를 넣으면 1단계 전사는 Groq Whisper가, 일정·예약 추출만 ${esc(provSel.label)}가 합니다. 키가 없으면 자동으로 Gemini 2단계로 동작합니다.</div>
     ${!groqBridge ? `<div class="note" style="color:#a16207">⚠️ 지금 설치된 앱(v14.8)에는 Groq 슬롯·2단계 엔진이 없어서, v14.9 APK를 덮어쓰면 바로 동작합니다.</div>` : ''}
     <div class="field" style="margin-top:10px"><label>Groq API 키 <span class="muted" style="font-weight:500">선택</span></label>
       <input type="password" id="key_groq" data-input="key_groq" placeholder="${esc(st.groqKeyHint || 'console.groq.com/keys 에서 무료 발급 (gsk_…)')}" value="${esc(groqText)}" autocomplete="off" ${groqBridge ? '' : 'disabled'}>
@@ -1577,6 +1578,14 @@ function renderSettings() {
     <div class="statusLine">지금 분석 방식 · <b>${esc(st.analysisModeLabel || (groqBridge ? '' : 'Gemini 1회 통합 (v14.8 앱)'))}</b></div>
     <div class="toggle" style="margin-top:6px"><div><b>2단계 고정확 분석</b><div class="note">전사 전용 → 일정·예약 추출 전용으로 나눠 호출</div></div>
       <label class="switch"><input type="checkbox" data-change="setTwoStage" ${st.twoStageAnalysis !== false ? 'checked' : ''} ${groqBridge ? '' : 'disabled'}><span></span></label></div>
+    <div class="toggle" style="margin-top:6px"><div><b>정밀 모델 (whisper-large-v3)</b><div class="note">정확도 우선 · 끄면 빠른 whisper-large-v3-turbo (기본)</div></div>
+      <label class="switch"><input type="checkbox" data-change="setGroqAccurate" ${st.groqAccurateModel ? 'checked' : ''} ${groqBridge ? '' : 'disabled'}><span></span></label></div>
+    <div class="field" style="margin-top:8px"><label>Whisper 힌트 맞춤 단어 <span class="muted" style="font-weight:500">선택 · 쉰표(,)로 구분 · 200자 이내</span></label>
+      <input type="text" id="groq_words" data-input="groq_words" placeholder="예: 돼지사랑, 흑돼지, 삼겹살" value="${esc(groqWords)}" autocomplete="off" ${groqBridge ? '' : 'disabled'}>
+    </div>
+    <div class="actions" style="margin-top:4px">
+      <button class="small" data-act="save-groq-words" ${groqBridge ? '' : 'disabled'}>힌트 단어 저장</button>
+    </div>
   </div>`;
 
   // v15.1: 외부 AI 전송 · 개인정보 안심 고지 (접힘)
@@ -2075,6 +2084,7 @@ document.addEventListener('change', (e) => {
   if (change === 'setProPreview') { act('setProPreview', el.checked); return; }
   if (change === 'setFeature') { act('setFeature', el.dataset.key, el.checked); return; }
   if (change === 'setTwoStage') { act('setTwoStageAnalysis', el.checked); return; }
+  if (change === 'setGroqAccurate') { act('setGroqAccurateModel', el.checked); return; }
 });
 
 // ───────────────────────── 클릭 동작 ─────────────────────────
@@ -2302,6 +2312,10 @@ document.addEventListener('click', (e) => {
     act('testGroqKey', val.trim()); return;
   }
   if (actName === 'clear-groq-key') { armOrRun('groqclear', () => act('clearGroqKey')); return; }
+  if (actName === 'save-groq-words') {
+    const val = (document.getElementById('groq_words') || {}).value || ui.draft.groq_words || '';
+    act('saveGroqCustomWords', val.trim()); delete ui.draft.groq_words; return;
+  }
   if (actName === 'toggle-preset') {
     if (el.dataset.on === '1') act('removeKeyword', el.dataset.word); else act('addKeyword', el.dataset.word);
     return;
@@ -2576,6 +2590,7 @@ window.onBackPressed = function () {
     state: {
       apiKey: 'AIzaSy-mock-key-1234', apiKeyMasked: '●●●●1234', openAiKeyMasked: '없음', claudeKeyMasked: '없음', aiProvider: 'gemini',
       hasGroqKey: false, groqKeyMasked: '없음', twoStageAnalysis: true, groqModel: 'whisper-large-v3-turbo',
+      groqAccurateModel: false, groqCustomWords: '',
       groqKeyUrl: 'https://console.groq.com/keys', groqKeyHint: 'console.groq.com/keys 에서 무료 발급 (gsk_…)',
       analysisModeLabel: 'Gemini 전사 전용 → Gemini 추출',
       autoEnabled: true, reminderEnabled: true, reschedulePolicy: 'ask', selectedCalendarId: 1, calendarName: '내 구글 캘린더 · sample@example.com',
@@ -2721,6 +2736,8 @@ window.onBackPressed = function () {
     clearGroqKey() { M.state.hasGroqKey = false; M.state.groqKeyMasked = '없음'; mockRefreshModeLabel(); msg('Groq Whisper 키를 지웠습니다. (미리보기)'); return ok(); },
     testGroqKey(key) { M.state.keyTest = {testing: false, ok: true, provider: 'groq', text: 'Groq 키와 모델(whisper-large-v3-turbo) 모두 정상입니다. (미리보기)'}; return ok(); },
     setTwoStageAnalysis(v) { M.state.twoStageAnalysis = v; mockRefreshModeLabel(); msg(v ? '2단계 고정확 분석을 켰습니다. (미리보기)' : '2단계 분석을 껐습니다. (미리보기)'); return ok(); },
+    setGroqAccurateModel(v) { M.state.groqAccurateModel = !!v; M.state.groqModel = v ? 'whisper-large-v3' : 'whisper-large-v3-turbo'; msg(v ? '정밀 모델(whisper-large-v3)을 켰습니다. (미리보기)' : '빠른 모델(whisper-large-v3-turbo)로 돌아왔습니다. (미리보기)'); return ok(); },
+    saveGroqCustomWords(w) { M.state.groqCustomWords = String(w || '').trim(); msg(M.state.groqCustomWords ? 'Whisper 힌트 맞춤 단어를 저장했습니다. (미리보기)' : 'Whisper 힌트 맞춤 단어를 비웠습니다. (미리보기)'); return ok(); },
     setAuto(v) { M.state.autoEnabled = v; return ok(); }, setReminder(v) { M.state.reminderEnabled = v; return ok(); }, setReschedulePolicy(k) { M.state.reschedulePolicy = k; return ok(); },
     setCalendarLinkAction(k) { const acts = M.state.calendarLinkActions || []; const hit = acts.find(a => a.key === k) || acts[0]; M.state.calendarLinkAction = hit ? hit.key : 'play'; msg('캘린더 일정 링크 열기 방식을 바꿨습니다: ' + (hit ? hit.label : '')); return ok(); },
     getClipInfo(fileId, at) { const r = findRec(fileId); const callAtMs = (at && at > 0) ? at : ((r && (r.recordedAtMs || r.callAtMs)) || 0); return ok({fileId, fileName: r ? r.displayName : '', callAtMs, callAtLabel: (r && r.recordedLabel) ? r.recordedLabel : clipAtLabel(callAtMs), phone: r ? (r.phone || '') : ''}); },
